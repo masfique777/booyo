@@ -1,9 +1,51 @@
-# Booyo (v3.4.0)
+# Booyo (v3.5.0)
 
 Booyo (say "BOO-yoh") is the app, and Booyo the owl is its guide.
 
 A small, offline, ad-free learning app for ages 2–6, built so a child who **can't read yet** can play on their own.
 It's meant for learning at home (vacations, homeschooling, a quiet half hour).
+
+## What's new in v3.5: the natural Booyo voice, interactive stories, final story & song
+- **🦉 Booyo voice (natural), the new default.** Booyo now ships with its own warm, natural recorded voice, so it sounds
+  the same on every phone and tablet, even offline. 767 clips (18 minutes, 8.8 MB, AAC mono .m4a in `voice/`) cover
+  every line Booyo says: the most-heard lines, guided prompts/demos/praise/try-again, menus, all 6 stories and their new
+  interactions, Make a Story questions/choices/read-back (whole natural sentences), Sing My Story chant lines, letters A–Z,
+  numbers 1–20, colors and shapes (**664 of 665 master-list lines**). The child's name is the only thing spoken by the
+  device voice (or your family's name recording), spliced between the recorded pieces.
+  Playback priority: **Family Voices → Booyo voice → device voice**. Volume follows the voice style; Calm mode plays it a
+  little quieter and slower; the speed slider nudges it. Parent corner → Play settings → Booyo's voice still offers
+  **Device: soft + warm / soft / normal**.
+- **Offline voice, strict privacy.** The service worker saves the most-heard + guided-core clips (70 clips, 713 KB) at install;
+  every other clip is saved the first time it plays. **"⬇ Download all Booyo voice for offline use"** (with a progress bar)
+  saves the rest in one go. Same-origin files only; the page CSP keeps `connect-src 'none'` (the service worker does the
+  downloading) and `media-src 'self' blob:`. Safari range requests are answered from the cache (206).
+- **Sing My Story** chants with the Booyo voice: each line is a bundled clip that starts on its bar and is fitted to the bar
+  (Lullaby slower, Silly Bounce faster and higher). Lyrics reviewed for all 320 pick combinations; weak rhymes fixed
+  (cat/hat, whooshy breeze, come and play, bouncy sound).
+- **Interactive stories.** Each of the 6 read-aloud stories now has 2–4 short interactions after a page is read:
+  choose-what-happens-next (big picture choices + a short branch page that rejoins the story), tap-to-find, count-the-things,
+  copy-a-sound/move ("Can you buzz like a bee?", a pause and a cheer, no microphone) and feelings questions (every answer
+  gets a kind reply). **▶ keep reading** is always there; on idle Booyo re-prompts once with the pointing hand, then keeps
+  reading. Respects Calm mode (no bursts/bouncing), Extra time (longer waits; "No reminders" = never auto-continue),
+  big buttons, keyboard and switch scanning. Every story stays under about 3 minutes.
+
+### How to add a story
+1. Open `data.js` and copy one entry in `stories: [ ... ]` (the format is documented right above it):
+   `{ id, title, cover, bg, pages: [ { art, text, act? } ], q: { say, choices } }`. Use `{name}` for the child's name.
+   Keep 4–6 pages of one or two short sentences.
+2. Optional interactions (`act`, 2–4 per story), shown after that page is read:
+   - `choose`: `{ type: 'choose', say, choices: [ { e, label, art, text } ] }` (2–3 choices, each with a one-page branch)
+   - `find`: `{ type: 'find', say, items: [ { e, label, ok: true }, { e, label } ], ok }`
+   - `count`: `{ type: 'count', e, label, n, say, ok }`
+   - `move`: `{ type: 'move', e, say, ok }` (copy a sound or a move; no microphone)
+   - `feel`: `{ type: 'feel', say, choices: [ { e, label, say } ] }` (no wrong answers)
+3. Every new sentence shows up automatically in Parent corner → Family Voices (recordable).
+4. Natural voice clips: run the build in `booyo-voice-build/` (`export_lines.py` → `gen.py` → `best.py` → `short.py` → `post.py`,
+   Kokoro-82M on any computer, no GPU needed). It renders only new lines and rewrites `voice/index.js`. Until then, new lines
+   use the device voice automatically.
+5. Bump `CACHE` in `sw.js`, run the tests (`stories_interactive.py`, `voice_lines.py`).
+
+Credits for the voice: see [CREDITS.md](CREDITS.md) (Kokoro-82M, Apache-2.0).
 
 ## What's new in v3.4: a warmer voice, and easier stories & songs
 - **Softer, warmer built-in voice.** Parent corner → Play settings → **Booyo's voice** now has three choices:
@@ -239,7 +281,7 @@ only allow sound after a tap. To get back to the Parent corner, tap the small �
 
 ## Files
 - `index.html`: entry point
-- `app.js`: logic (v2 guided mode is in the "v2 GUIDED MODE" section, Family Voices in "v3 FAMILY VOICES", Make a Story and Calm & Accessible in the "v3.1" sections, Sing My Story in "v3.2 SING MY STORY"); `sw.js`: offline cache (`booyo-v3.4.0`); `privacy.html`: privacy page; `data.js`: letters, stories, ideas (easy to edit); `style.css`: styles
+- `app.js`: logic (v2 guided mode is in the "v2 GUIDED MODE" section, Family Voices in "v3 FAMILY VOICES", Make a Story and Calm & Accessible in the "v3.1" sections, Sing My Story in "v3.2 SING MY STORY", the bundled voice in "BV", interactive stories in `storyAct`); `sw.js`: offline cache (`booyo-v3.5.0`, plus `booyo-voice-1` for the voice clips); `voice/`: the bundled Booyo voice (`index.js` text→clip map + `.m4a` clips, generated offline with Kokoro-82M, see `CREDITS.md`); `privacy.html`: privacy page; `data.js`: letters, stories, ideas (easy to edit); `style.css`: styles
 
 All data stays in this browser: localStorage (keys `tl_settings`, `tl_progress`, `tl_usage`, `tl_sessions`, `tl_voices`, `tl_sm_trimmed`) and, for Family Voices recordings and saved stories, IndexedDB (`booyo-voices`, stores `clips` and `stories`; a story's song is saved in its `song` field). There are no accounts
 and no network calls (a Content-Security-Policy blocks outside connections). No AI or cloud services are used. Note that some

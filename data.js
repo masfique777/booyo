@@ -43,7 +43,7 @@ window.TL_DATA = {
      {kid}/{Kid} = the child's name, or "our friend" / "Our friend" when no name is set. */
   song: {
     who: {
-      cat:     ['Here comes a little cat, a cat, a cat,', 'Meow, meow, meow, and a tippy-tap-tap!'],
+      cat:     ['Here comes a little cat, a cat, a cat,', 'Meow, meow, meow, in a cozy hat!'],
       dino:    ['Here comes a dinosaur, stomp, stomp, stomp,', 'A big friendly dino with a romp, romp, romp!'],
       biscuit: ['Here comes Biscuit, the puppy, the pup,', 'Wag, wag, wag, and a jump-jump-up!'],
       me:      ['Here comes {kid}, hello, hello,', '{Kid} is ready, so off we go!']
@@ -52,8 +52,8 @@ window.TL_DATA = {
       park:    ['Off we go to the park, the park, the park,', 'Swing up high, and we sing like a lark!'],
       moon:    ['Off we go to the moon, the moon, the moon,', 'Up, up, up in a silver balloon!'],
       beach:   ['Off we go to the beach, the beach, the beach,', 'Sand and sea, and a shell for each!'],
-      forest:  ['Off we go to the forest, the trees, the trees,', 'Tall and green, with a whoosh of breeze!'],
-      grandma: ['Off we go to Grandma\'s, hooray, hooray,', 'Hugs and cookies, all the day!']
+      forest:  ['Off we go to the forest, the trees, the trees,', 'Tall and green in the whooshy breeze!'],
+      grandma: ['Off we go to Grandma\'s, hooray, hooray,', 'Hugs and cookies, come and play!']
     },
     what: {
       treasure: ['Dig, dig, dig, what did we see?', 'A shiny treasure, one, two, three!'],
@@ -62,7 +62,7 @@ window.TL_DATA = {
       rainbow:  ['Look up high, what can we see?', 'A rainbow bright, as bright can be!']
     },
     end: {
-      dance:  ['Wiggle and jiggle and spin around,', 'A dance party, bounce up and down!'],
+      dance:  ['Wiggle and jiggle and spin around,', 'Dance party time, with a bouncy sound!'],
       nap:    ['Yawn, yawn, yawn, the stars are bright,', 'A cozy nap, good night, good night!'],
       hug:    ['Arms out wide, and squeeze, squeeze, squeeze,', 'A great big hug, yes please, yes please!'],
       dinner: ['Down the road and through the door,', 'Home for dinner, and a little bit more!']
@@ -163,6 +163,8 @@ window.TL_DATA = {
     /* stories (the pages themselves come from "stories" below) */
     st_intro:  ['stories', 'The end!|Now a question.'],
     st_ok:     ['stories', 'It was {answer}!'],
+    st_keep:   ['stories', "Let's keep reading!"],
+    st_find_no: ['stories', "That's not it. Look again!"],
     /* Make a Story */
     sm_hello:  ['storymaker', "Let's make a story!"],
     sm_singtip: ['storymaker', "First let's make a story!|Then you can sing it."],
@@ -250,16 +252,33 @@ window.TL_DATA = {
   ],
 
   /* Original short stories. {name} is replaced with the child's name. */
+  /* Read-aloud stories. HOW TO ADD A STORY (see README "How to add a story"):
+     { id: 'short_lowercase_id', title: 'Title ({name} = the child's name)', cover: '🐶', bg: '#fff3e0',
+       pages: [ { art: '🐶', text: 'One or two short sentences.', act: OPTIONAL_INTERACTION }, ... ],   // 4-6 pages
+       q: { say: 'A question at the end?', choices: [ { e: '🔴', label: 'a red ball', correct: true }, { e: '🍌', label: 'a banana' } ] } }
+     Optional interactions (2-4 per story, after the page is read; "▶ keep reading" always skips):
+       choose: { type: 'choose', say: 'What happens next?', choices: [ { e, label, art, text } x2-3 ] }  - a short branch page, then the story goes on
+       find:   { type: 'find', say: 'Can you find the sock?', items: [ { e, label, ok: true }, { e, label } ], ok: 'You found it!' }
+       count:  { type: 'count', e: '⭐', label: 'star', n: 3, say: "Let's count the stars! Tap each star.", ok: 'Three stars!' }
+       move:   { type: 'move', e: '🐝', say: 'Can you buzz like a bee? Bzzz!', ok: 'What a buzzy bee!' }   - copy a sound/move, no microphone
+       feel:   { type: 'feel', say: 'How does Biscuit feel?', choices: [ { e: '😊', label: 'happy', say: 'Yes! ...' } ] }  - every answer gets a kind reply
+     Every sentence here is listed in Family Voices automatically; run booyo-voice-build to make the natural Booyo voice clips. */
   stories: [
     {
       id: 'biscuit', title: 'Biscuit Finds the Ball', cover: '🐶', bg: '#fff3e0',
       pages: [
         { art: '🐶', text: 'This is Biscuit. Biscuit is a happy little puppy.' },
         { art: '🐶🔴❓', text: 'Biscuit wants to play with his red ball. But where is it?' },
-        { art: '🛏️👀', text: 'Is it under the bed? No! Just a sleepy sock.' },
-        { art: '🌳🌼', text: 'Is it in the garden? No! Just a buzzy bee.' },
+        { art: '🛏️👀', text: 'Is it under the bed? No! Just a sleepy sock.',
+          act: { type: 'find', say: 'Can you find the sleepy sock?', items: [{ e: '🧸', label: 'teddy bear' }, { e: '🧦', label: 'sock', ok: true }, { e: '👟', label: 'shoe' }], ok: 'You found the sock! Silly sock.' } },
+        { art: '🌳🌼', text: 'Is it in the garden? No! Just a buzzy bee.',
+          act: { type: 'move', e: '🐝', say: 'Can you buzz like a bee? Bzzz!', ok: 'Bzzz! What a buzzy bee!' } },
         { art: '🧸📦🔴', text: 'Is it in the toy box? Yes! There it is!' },
-        { art: '🐶🔴💛', text: 'Biscuit wags his tail. Woof woof! Time to play!' }
+        { art: '🐶🔴💛', text: 'Biscuit wags his tail. Woof woof! Time to play!',
+          act: { type: 'feel', say: 'How does Biscuit feel now?', choices: [
+            { e: '😊', label: 'happy', say: 'Yes! Biscuit feels happy. He found his ball!' },
+            { e: '😢', label: 'sad', say: 'Hmm, Biscuit found his ball, so now he feels happy!' },
+            { e: '😠', label: 'grumpy', say: 'Hmm, Biscuit found his ball, so now he feels happy!' }] } }
       ],
       q: { say: 'What was Biscuit looking for?', choices: [
         { e: '🔴', label: 'a red ball', correct: true }, { e: '🍌', label: 'a banana' }, { e: '🚗', label: 'a car' } ] }
@@ -268,9 +287,15 @@ window.TL_DATA = {
       id: 'moon', title: 'The Sleepy Moon', cover: '🌙', bg: '#e8eaf6',
       pages: [
         { art: '🌙', text: 'When the sun goes down, the moon comes up.' },
-        { art: '🌙😴', text: 'The moon gives a big, sleepy yawn. Aaah!' },
-        { art: '⭐✨⭐', text: 'The stars come out to twinkle, twinkle, twinkle.' },
-        { art: '🦉🌳', text: 'Owl sits in the tree and says, hoo hoo, good night!' },
+        { art: '🌙😴', text: 'The moon gives a big, sleepy yawn. Aaah!',
+          act: { type: 'move', e: '🥱', say: 'Can you give a big, sleepy yawn? Aaah!', ok: 'What a big yawn!' } },
+        { art: '⭐✨⭐', text: 'The stars come out to twinkle, twinkle, twinkle.',
+          act: { type: 'count', e: '⭐', label: 'star', n: 3, say: "Let's count the stars! Tap each star.", ok: 'Three twinkly stars!' } },
+        { art: '🦉🌳', text: 'Owl sits in the tree and says, hoo hoo, good night!',
+          act: { type: 'choose', say: 'Who else says good night?', choices: [
+            { e: '🐸', label: 'frog', art: '🐸🌙', text: 'Frog says, ribbit, ribbit, good night!' },
+            { e: '🐱', label: 'kitty', art: '🐱🌙', text: 'Kitty says, meow, meow, good night!' },
+            { e: '🐮', label: 'cow', art: '🐮🌙', text: 'Cow says, moo, moo, good night!' }] } },
         { art: '🛏️💤', text: 'Everyone snuggles in bed. Good night, moon. Good night, stars.' }
       ],
       q: { say: 'Who said hoo hoo, good night?', choices: [
@@ -279,10 +304,19 @@ window.TL_DATA = {
     {
       id: 'ducky', title: "Ducky's Rainy Day", cover: '🦆', bg: '#e1f5fe',
       pages: [
-        { art: '🦆☁️', text: 'Ducky looks up at the sky. Here come the clouds!' },
+        { art: '🦆☁️', text: 'Ducky looks up at the sky. Here come the clouds!',
+          act: { type: 'feel', say: 'How do you feel on a rainy day?', choices: [
+            { e: '😊', label: 'happy', say: 'Happy! Ducky feels happy too!' },
+            { e: '😴', label: 'sleepy', say: 'Sleepy! The sound of rain can make us sleepy.' },
+            { e: '😮', label: 'surprised', say: 'Surprised! Rain can be a big surprise!' }] } },
         { art: '🌧️🦆', text: 'Drip, drop, drip, drop. The rain begins to fall.' },
-        { art: '🦆💦', text: 'Ducky jumps in a puddle. Splash! Splash! Splash!' },
-        { art: '🐸🦆', text: 'Frog jumps in too. Ribbit! What fun!' },
+        { art: '🦆💦', text: 'Ducky jumps in a puddle. Splash! Splash! Splash!',
+          act: { type: 'move', e: '💦', say: 'Can you jump like Ducky? Jump, jump, splash!', ok: 'Splash! Great jumping!' } },
+        { art: '🐸🦆', text: 'Frog jumps in too. Ribbit! What fun!',
+          act: { type: 'choose', say: 'Who comes to play next?', choices: [
+            { e: '🐷', label: 'pig', art: '🐷🟤', text: 'Pig rolls in the mud. Oink, oink, squish!' },
+            { e: '🐶', label: 'puppy', art: '🐶💦', text: 'Puppy shakes off the water. Shake, shake, shake!' },
+            { e: '🐢', label: 'turtle', art: '🐢💧', text: 'Turtle takes a slow, slow swim. So slow!' }] } },
         { art: '🌈☀️', text: 'Then the sun comes out, and look, a rainbow!' }
       ],
       q: { say: 'What came out after the rain?', choices: [
@@ -291,11 +325,19 @@ window.TL_DATA = {
     {
       id: 'apples', title: 'Three Red Apples', cover: '🍎', bg: '#ffebee',
       pages: [
-        { art: '👧🧺', text: 'Mia takes her basket to the apple tree.' },
+        { art: '👧🧺', text: 'Mia takes her basket to the apple tree.',
+          act: { type: 'choose', say: 'Who comes along with Mia?', choices: [
+            { e: '🐶', label: 'puppy', art: '🐶👧', text: 'Her puppy runs along. Woof!' },
+            { e: '🐰', label: 'bunny', art: '🐰👧', text: 'A little bunny hops along. Hop, hop!' },
+            { e: '🐦', label: 'bird', art: '🐦👧', text: 'A bird flies along and sings. Tweet, tweet!' }] } },
         { art: '🌳🍎', text: 'She picks one red apple. One!' },
         { art: '🍎🍎', text: 'She picks another red apple. Two!' },
-        { art: '🍎🍎🍎', text: 'She picks one more red apple. Three!' },
-        { art: '👧👦🧒', text: 'Mia shares her three apples with her friends. Yum!' }
+        { art: '🍎🍎🍎', text: 'She picks one more red apple. Three!',
+          act: { type: 'count', e: '🍎', label: 'apple', n: 3, say: "Let's count Mia's apples! Tap each apple.", ok: 'One, two, three apples!' } },
+        { art: '👧👦🧒', text: 'Mia shares her three apples with her friends. Yum!',
+          act: { type: 'feel', say: "How do Mia's friends feel?", choices: [
+            { e: '😊', label: 'happy', say: 'Yes! Sharing makes friends happy!' },
+            { e: '😢', label: 'sad', say: 'Hmm, they got yummy apples, so they feel happy!' }] } }
       ],
       q: { say: 'How many apples did Mia pick?', choices: [
         { e: '3', label: 'three', correct: true, num: true }, { e: '1', label: 'one', num: true }, { e: '5', label: 'five', num: true } ] }
@@ -304,9 +346,12 @@ window.TL_DATA = {
       id: 'helper', title: "{name}'s Helper Day", cover: '🦸', bg: '#f3e5f5',
       pages: [
         { art: '🌞🧒', text: 'Good morning, {name}! Today is a helper day.' },
-        { art: '🪴💧', text: '{name} helps water the plants. Drink up, little plants!' },
-        { art: '🐱🥣', text: '{name} feeds the kitty. Meow! Thank you!' },
-        { art: '🍽️🥄', text: '{name} helps set the table for dinner.' },
+        { art: '🪴💧', text: '{name} helps water the plants. Drink up, little plants!',
+          act: { type: 'move', e: '🚿', say: "Let's pretend to pour the water. Pssshh!", ok: 'The plants say thank you!' } },
+        { art: '🐱🥣', text: '{name} feeds the kitty. Meow! Thank you!',
+          act: { type: 'find', say: "Can you find the kitty's bowl?", items: [{ e: '🎈', label: 'balloon' }, { e: '🚗', label: 'car' }, { e: '🥣', label: 'bowl', ok: true }], ok: "There's the bowl! Yum, yum for kitty." } },
+        { art: '🍽️🥄', text: '{name} helps set the table for dinner.',
+          act: { type: 'count', e: '🥄', label: 'spoon', n: 3, say: "Let's count the spoons! Tap each spoon.", ok: 'Three spoons! Good counting!' } },
         { art: '🤗❤️', text: 'Everyone says thank you, {name}. You are a super helper!' }
       ],
       q: { say: 'Who did {name} feed?', choices: [
@@ -317,9 +362,15 @@ window.TL_DATA = {
       pages: [
         { art: '🟤', text: 'A tiny seed sleeps in the soil.' },
         { art: '☀️🟤', text: 'The warm sun says, wake up, little seed!' },
-        { art: '🌧️🌱', text: 'The rain gives it a drink. A little sprout pops up!' },
-        { art: '🌿🌿', text: 'It grows, and grows, and grows, tall and green.' },
-        { art: '🌻😊', text: 'Now it is a big, bright sunflower!' }
+        { art: '🌧️🌱', text: 'The rain gives it a drink. A little sprout pops up!',
+          act: { type: 'count', e: '💧', label: 'raindrop', n: 4, say: "Let's count the raindrops! Tap each one.", ok: 'Four raindrops! What a nice drink!' } },
+        { art: '🌿🌿', text: 'It grows, and grows, and grows, tall and green.',
+          act: { type: 'move', e: '🙌', say: 'Can you grow tall too? Crouch down small, then stretch up high!', ok: 'Wow, you grew so tall!' } },
+        { art: '🌻😊', text: 'Now it is a big, bright sunflower!',
+          act: { type: 'choose', say: 'Who visits the sunflower?', choices: [
+            { e: '🐝', label: 'bee', art: '🐝🌻', text: 'A bee visits for a sip. Bzzz, thank you!' },
+            { e: '🦋', label: 'butterfly', art: '🦋🌻', text: 'A butterfly lands on a petal. Flutter, flutter!' },
+            { e: '🐦', label: 'bird', art: '🐦🌻', text: 'A bird finds a yummy seed. Peck, peck!' }] } }
       ],
       q: { say: 'What did the little seed grow into?', choices: [
         { e: '🌻', label: 'a sunflower', correct: true }, { e: '🚂', label: 'a train' }, { e: '🧦', label: 'a sock' } ] }

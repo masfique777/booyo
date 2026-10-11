@@ -40,7 +40,7 @@
   var DEFAULT_SETTINGS = {
     childName: '', ageBand: '4-5', guided: true, sessionLen: 0,
     activities: { letters: true, numbers: true, shapes: true, stories: true, memory: true, storymaker: true },
-    limitMin: 20, sound: true, speechRate: 0.85, voiceURI: '', voiceStyle: 'softwarm', fullscreen: true, setupDone: false,   // v3.4: Soft + warm by default
+    limitMin: 20, sound: true, speechRate: 0.85, voiceURI: '', voiceStyle: 'booyo', fullscreen: true, setupDone: false,   // v3.5: the bundled natural Booyo voice by default
     fvOn: false, fvActive: 'mix', fvLessons: true,   // v3 Family Voices: off by default
     smGuided: true, smSayIt: true,                    // v3.1 Story Maker
     sgSingAlong: true, sgLyrics: true, sgVol: 'soft', // v3.2 Sing My Story
@@ -49,6 +49,8 @@
   };
   var settings = Object.assign({}, DEFAULT_SETTINGS, store.get('tl_settings', {}));
   settings.activities = Object.assign({}, DEFAULT_SETTINGS.activities, settings.activities || {});
+  /* v3.5: "Soft + warm" was the default device voice; families who never changed it move to the natural Booyo voice once */
+  if (!settings.bv35) { if (!settings.voiceStyle || settings.voiceStyle === 'softwarm') settings.voiceStyle = 'booyo'; settings.bv35 = true; store.set('tl_settings', settings); }
 
   function blankProgress() {
     var p = { stars: 0, activitiesDone: 0, skills: {}, sessions: {}, lettersSeen: [], days: {} };
@@ -93,11 +95,14 @@
   /* Soft + warm (default): quieter, slower, picks the most natural system voice, splits long lines, slight prosody.
      Soft: same quiet/slow base without the extras. Normal: the older full-volume voice. */
   var VOICE_STYLES = {
+    /* v3.5 Booyo voice (natural): pre-recorded clips shipped with the app; lines without a clip (the child's name)
+       use the device voice with the Soft + warm settings */
+    booyo:    { vol: 0.72, rate: 0.90, pitch: 0.98, fx: 0.50, abs: true,  warm: 2, phrases: true,  prosody: true, bundled: true, clipVol: 0.9 },
     soft:     { vol: 0.72, rate: 0.90, pitch: 0.97, fx: 0.50, abs: true,  warm: 1, phrases: false, prosody: false },
     softwarm: { vol: 0.72, rate: 0.90, pitch: 0.98, fx: 0.50, abs: true,  warm: 2, phrases: true,  prosody: true  },
     normal:   { vol: 1,    rate: 1.0,  pitch: 1.05, fx: 1,    abs: true,  warm: 0, phrases: false, prosody: false }
   };
-  function voiceProf() { return VOICE_STYLES[settings.voiceStyle] || VOICE_STYLES.softwarm; }
+  function voiceProf() { return VOICE_STYLES[settings.voiceStyle] || VOICE_STYLES.booyo; }
   var Speech = {
     ok: typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined',
     voices: [],
@@ -639,7 +644,9 @@
   }
   function readStory(story, idx) {
     var page = story.pages[idx], text = fillName(page.text), last = idx === story.pages.length - 1;
-    var words = [], pos = 0;
+    var words = [], pos = 0, actGone = false;
+    function onward() { if (last) storyQuestion(story); else readStory(story, idx + 1); }
+    function goAct() { if (actGone) return; actGone = true; storyAct(story, idx, onward, false); }
     var para = h('p', { class: 'story-text' });
     text.split(/(\s+)/).forEach(function (part) {
       if (/^\s+$/.test(part) || !part) { para.appendChild(document.createTextNode(part)); pos += part.length; return; }
@@ -652,7 +659,7 @@
           if (typeof e.charIndex !== 'number') return;
           words.forEach(function (w) { w.el.classList.toggle('hl', e.charIndex >= w.start && e.charIndex < w.end); });
         },
-        onend: function () { words.forEach(function (w) { w.el.classList.remove('hl'); }); }
+        onend: function () { words.forEach(function (w) { w.el.classList.remove('hl'); }); if (page.act && !actGone) later(goAct, 900 * K); }
       });
     }
     show(h('main', { class: 'screen kid story', style: { background: story.bg } },
@@ -662,7 +669,7 @@
       para,
       h('div', { class: 'row' },
         h('button', { class: 'bigbtn blue', 'aria-label': 'Back', disabled: idx === 0, onclick: function () { Sound.pop(); readStory(story, idx - 1); } }, ARROW_L()),
-        h('button', { class: 'bigbtn green', 'aria-label': last ? 'Question' : 'Next page', onclick: function () { Sound.pop(); if (last) storyQuestion(story); else readStory(story, idx + 1); } }, last ? '❓' : ARROW_R()))), 'storyPage');
+        h('button', { class: 'bigbtn green', 'aria-label': last ? 'Question' : 'Next page', onclick: function () { Sound.pop(); if (page.act && !actGone) goAct(); else onward(); } }, last ? '❓' : ARROW_R()))), 'storyPage');
     repeatFn = readAloud;
     readAloud();
   }
@@ -680,6 +687,108 @@
         };
       }
     });
+  }
+
+  /* ---------- v3.5 interactive stories: choose / find / count / move / feel (format: see data.js "stories") ----------
+     After the page is read. "▶ keep reading" is always there. On idle: one re-prompt with the pointing hand, then the
+     story goes on by itself. Calm mode: no bursts or bouncing. Extra time: longer waits ("No reminders" = never auto). */
+  var ST = { log: [] };
+  function stLog(e) { e.t = Date.now(); ST.log.push(e); if (ST.log.length > 200) ST.log.shift(); }
+  function stActScreen(story, idx, content, scr, guided) {
+    var dots = progressDots(idx + 1, story.pages.length), main;
+    if (guided && G.active) main = gScreen('gstory st-act-screen', [dots].concat(content), scr);
+    else { main = h('main', { class: 'screen kid story st-act-screen' }, kidBar({ title: fillName(story.title), back: storyList }), dots, h('div', { class: 'st-act-body' }, content)); show(main, scr); }
+    main.style.background = story.bg;
+    return main;
+  }
+  function storyAct(story, idx, done, guided) {
+    var act = story.pages[idx] && story.pages[idx].act;
+    if (!act) return done();
+    var finished = false, tk = token, ext = settings.extraTime === 'longer' ? 1.6 : 1, info = { story: story.id, page: idx, type: act.type };
+    stLog(Object.assign({ kind: 'act' }, info));
+    function finish(how) {
+      if (finished || tk !== token) return; finished = true; idleStop(); Hand.hide();
+      stLog(Object.assign({ kind: how || 'done' }, info));
+      if (how === 'auto') talk(TX('st_keep'), '📖', function () { later(done, 300 * K); });
+      else later(done, 500 * K);
+    }
+    var keep = h('button', { class: 'skip-btn st-keep', id: 'stKeep', 'aria-label': 'Keep reading' }, h('span', { 'aria-hidden': 'true' }, '▶'), h('span', { class: 'st-keep-l' }, 'keep reading'));
+    keep.addEventListener('click', function () { Sound.pop(); finish('skip'); });
+    var area = h('div', { class: 'st-act-area st-act-' + act.type, role: 'group', 'aria-label': fillName(act.say) }), target = null;
+    var head = h('h2', { class: 'st-act-q' }, fillName(act.say));
+    function cheer(el, text, cb) { Sound.yay(); if (el && !calmish()) burst(el); talk(fillName(text), '⭐', cb); }
+    function choiceBtn(c, cls) {
+      var b = h('button', { class: 'choice ' + cls, 'aria-label': c.label }, h('span', { class: 'choice-emoji', 'aria-hidden': 'true' }, c.e), h('span', { class: 'st-l' }, c.label));
+      if (TEST) b.setAttribute('data-ok', c.ok ? '1' : '0');
+      return b;
+    }
+    var btns = [];
+    function lockAll(except) { btns.forEach(function (x) { if (x !== except) { x.classList.add('soft'); x.disabled = true; } }); }
+    if (act.type === 'choose' || act.type === 'feel') {
+      area.classList.add('choices', 'c' + act.choices.length);
+      act.choices.forEach(function (c, ci) {
+        var b = choiceBtn(c, 'st-choice'); btns.push(b); area.appendChild(b);
+        b.addEventListener('click', function () {
+          if (finished || b.disabled) return;
+          idleStop(); Hand.hide(); Sound.pop(); b.classList.add('right'); b.setAttribute('aria-pressed', 'true'); lockAll(b);
+          stLog(Object.assign({ kind: 'pick', pick: ci, label: c.label }, info));
+          if (act.type === 'feel') { cheer(null, c.say, function () { finish('done'); }); return; }
+          /* choose: a short branch page, then back to the story */
+          var para = h('p', { class: 'story-text' }, fillName(c.text)), k2 = h('button', { class: 'skip-btn st-keep', id: 'stKeep', 'aria-label': 'Keep reading' }, h('span', { 'aria-hidden': 'true' }, '▶'), h('span', { class: 'st-keep-l' }, 'keep reading'));
+          stActScreen(story, idx, [h('div', { class: 'story-art st-branch-art', 'aria-hidden': 'true' }, c.art || c.e), para, h('div', { class: 'row st-act-row' }, k2)], 'st-branch', guided);
+          tk = token;
+          k2.addEventListener('click', function () { Sound.pop(); finish('skip'); });
+          var rd = function () { talk(fillName(c.text), '📖', function () { later(function () { finish('done'); }, 900 * K * ext); }); };
+          G.repeat = rd; repeatFn = rd; rd();
+        });
+      });
+      target = function () { return btns[0]; };
+    } else if (act.type === 'find') {
+      area.classList.add('choices', 'c' + act.items.length);
+      act.items.forEach(function (c) {
+        var b = choiceBtn(c, 'st-find'); btns.push(b); area.appendChild(b);
+        b.addEventListener('click', function () {
+          if (finished || b.disabled) return;
+          if (c.ok) { idleStop(); Hand.hide(); b.classList.add('right'); lockAll(b); stLog(Object.assign({ kind: 'found' }, info)); cheer(b, act.ok, function () { finish('done'); }); return; }
+          Sound.pop(); b.classList.add('soft'); b.disabled = true; stLog(Object.assign({ kind: 'miss' }, info));
+          talk(TX('st_find_no'), '👀', idleKick);
+        });
+      });
+      target = function () { return btns.filter(function (x, i) { return act.items[i].ok; })[0]; };
+    } else if (act.type === 'count') {
+      var n = act.n || 3, got = 0;
+      area.classList.add('st-count-row');
+      for (var ci = 0; ci < n; ci++) (function () {
+        var b = h('button', { class: 'count-item st-count', 'aria-label': act.label || 'item' }, act.e); btns.push(b); area.appendChild(b);
+        b.addEventListener('click', function () {
+          if (finished || b.classList.contains('counted')) return;
+          got++; b.classList.add('counted'); b.disabled = true; b.setAttribute('data-n', String(got)); Sound.pop();
+          stLog(Object.assign({ kind: 'count', n: got }, info));
+          if (got >= n) { idleStop(); Hand.hide(); later(function () { cheer(area, act.ok, function () { finish('done'); }); }, 350 * K); }
+          else { Speech.say(String(got)); idleKick(); }
+        });
+      })();
+      target = function () { return btns.filter(function (x) { return !x.classList.contains('counted'); })[0]; };
+    } else if (act.type === 'move') {
+      area.appendChild(h('div', { class: 'st-move-e', 'aria-hidden': 'true' }, act.e));
+    }
+    stActScreen(story, idx, [head, area, h('div', { class: 'row st-act-row' }, keep)], 'st-' + act.type, guided);
+    tk = token;
+    var prompt = function () { talk(fillName(act.say), act.type === 'move' ? '🎵' : '👆', function () { if (act.type !== 'move') idleKick(); }); };
+    G.repeat = prompt; repeatFn = prompt;
+    if (act.type === 'move') {
+      /* copy the sound / move: Booyo asks, waits (longer with Extra time or Calm), then cheers. No microphone. */
+      talk(fillName(act.say), '🎵', function () {
+        later(function () { if (!finished) cheer(area.firstChild, act.ok, function () { finish('done'); }); }, (calmish() ? 4200 : 3200) * ext * K);
+      });
+      return;
+    }
+    idleArm(function (k) {
+      if (finished) return;
+      if (k === 1) { stLog(Object.assign({ kind: 'reprompt' }, info)); var tg = target && target(); if (tg) Hand.at(tg); prompt(); }
+      else finish('auto');
+    });
+    prompt();
   }
 
   /* ---------- memory / matching ---------- */
@@ -855,7 +964,7 @@
   var PPAGE = 'menu';
   var PPAGES = [
     { id: 'child', icon: '👶', title: 'Child', sub: function (S) { return ((S.childName || '').trim() || 'No name yet') + ' · ages ' + band().replace('-', '–'); } },
-    { id: 'play', icon: '🎮', title: 'Play settings', sub: function (S) { return (S.guided !== false ? 'Guided mode' : 'Menu mode') + ' · ' + (S.limitMin ? S.limitMin + ' min a day' : 'no time limit') + ' · ' + ({ softwarm: 'soft + warm', soft: 'soft voice', normal: 'normal voice' }[S.voiceStyle || 'softwarm'] || 'soft + warm'); } },
+    { id: 'play', icon: '🎮', title: 'Play settings', sub: function (S) { return (S.guided !== false ? 'Guided mode' : 'Menu mode') + ' · ' + (S.limitMin ? S.limitMin + ' min a day' : 'no time limit') + ' · ' + ({ booyo: 'Booyo voice', softwarm: 'device soft + warm', soft: 'device soft', normal: 'device normal' }[S.voiceStyle || 'booyo'] || 'Booyo voice'); } },
     { id: 'voices', icon: '🎙️', title: 'Family Voices', sub: function (S) { return (S.fvOn ? 'On' : 'Off') + ' · ' + fvVoices.length + ' family voice' + (fvVoices.length === 1 ? '' : 's'); } },
     { id: 'stories', icon: '📚', title: 'My Stories', sub: function () { return SM.stories.length + ' saved stor' + (SM.stories.length === 1 ? 'y' : 'ies') + ' · songs'; } },
     { id: 'calm', icon: '🌙', title: 'Calm & Accessible', sub: function (S) { var on = []; if (S.calm) on.push('Calm'); if (S.schedule) on.push('Schedule'); if (S.bigTargets) on.push('Big buttons'); if (S.contrast) on.push('Contrast'); if (S.captions) on.push('Captions'); if (S.kbd) on.push('Keyboard'); if (S.scan) on.push('Switch'); return on.length ? on.join(' · ') : 'All off'; } },
@@ -932,8 +1041,10 @@
     fs.addEventListener('change', function () { S.fullscreen = fs.checked; saveSettings(); toast('Saved ✓'); });
     var autoV = Speech.voice();
     var vRow = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Booyo\'s voice', id: 'voiceStyle' });
-    [['softwarm', '🌸 Soft + warm'], ['soft', '🍃 Soft'], ['normal', '🔊 Normal']].forEach(function (o) {
-      var on = (S.voiceStyle || 'softwarm') === o[0];
+    var bvOk = bvReady();
+    [['booyo', '🦉 Booyo voice (natural)'], ['softwarm', '🌸 Device: soft + warm'], ['soft', '🍃 Device: soft'], ['normal', '🔊 Device: normal']].forEach(function (o) {
+      if (o[0] === 'booyo' && !bvOk) return;
+      var on = (S.voiceStyle || 'booyo') === o[0] || (o[0] === 'softwarm' && S.voiceStyle === 'booyo' && !bvOk);
       vRow.appendChild(h('button', { class: 'seg-btn' + (on ? ' on' : ''), role: 'radio', 'aria-checked': String(on), 'data-vstyle': o[0],
         onclick: function () { S.voiceStyle = o[0]; saveSettings(); toast('Saved ✓'); Sound.resume(); Speech.say(TX('s_test')); renderParent(); } }, o[1]));
     });
@@ -942,19 +1053,26 @@
       Speech.ok && noVoice() ? h('p', { class: 'warn' }, 'No English voice found on this device yet. Booyo will still guide with pictures, a pointing hand and glowing answers, but your child will hear no words. Install a voice in the device settings (Text-to-speech / Spoken Content).') : null,
       vRow,
       h('p', { class: 'hint' }, S.voiceStyle === 'normal'
-        ? 'Normal: full volume and the regular speed (the older Booyo voice).'
-        : (S.voiceStyle === 'soft'
-          ? 'Soft: quieter and a little slower. Booyo prefers a natural system voice when your device has one.'
-          : 'Soft + warm (default): quieter and slower, picks the most natural voice on this device, and speaks in short phrases. Sound effects are softer too.')),
-      h('p', { class: 'hint' }, 'Built-in voices depend on the phone or tablet — some sound more robotic than others. ',
-        h('b', {}, 'Family Voices sounds best:'), ' record the 14 most-heard lines (greeting, name, praise, try-again, start, break, goodbye) and Booyo will use your family\'s voice instead.'),
+        ? 'Device: normal: the phone\'s own voice at full volume and the regular speed (the older Booyo voice).'
+        : S.voiceStyle === 'soft'
+          ? 'Device: soft: the phone\'s own voice, quieter and a little slower.'
+          : S.voiceStyle === 'softwarm' || !bvOk
+            ? 'Device: soft + warm: the most natural voice on this phone, quieter and slower, in short phrases.'
+            : 'Booyo voice (default): a warm, natural voice recorded for Booyo, the same on every phone and tablet. The child\'s name is spoken by the device voice (or your family recording).'),
+      h('p', { class: 'hint' }, h('b', {}, 'Family Voices always comes first:'), ' record the 14 most-heard lines (greeting, name, praise, try-again, start, break, goodbye) and Booyo uses your family\'s voice for them; the Booyo voice covers the rest.'),
+      S.voiceStyle === 'booyo' && bvOk ? h('div', { class: 'bv-dl', id: 'bvBox' },
+        h('div', { class: 'bv-track', role: 'progressbar', 'aria-label': 'Booyo voice saved for offline use', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0' }, h('div', { class: 'bv-bar', id: 'bvBar' })),
+        h('p', { class: 'hint', id: 'bvStat', 'aria-live': 'polite' }, ''),
+        h('div', { class: 'btn-row' }, h('button', { class: 'pbtn', id: 'bvDl', onclick: function () { bvDownloadAll(); } }, '⬇ Download all Booyo voice for offline use'))) : null,
       h('div', { class: 'btn-row' }, h('button', { class: 'pbtn ghost', id: 'testVoice', onclick: function () { Sound.resume(); Speech.say(TX('s_test')); } }, '▶ Test voice')),
       h('label', { class: 'toggle' }, snd, h('span', { class: 'toggle-ui' }), h('span', {}, 'Happy sound effects')),
       moreOpts('voiceMore',
+        h('p', { class: 'hint' }, 'Device voice (used for the child\'s name, and for everything when a Device option is picked):'),
         autoV ? h('p', { class: 'hint' }, 'Automatic choice: ' + autoV.name + (autoV.localService ? ' (on-device, works offline)' : ' (may need internet)') + '.') : null,
         h('label', { class: 'field' }, h('span', {}, 'Pick a voice'), voiceSel),
         h('label', { class: 'field' }, h('span', {}, 'Speaking speed (about 0.8–0.9 is easiest for little ones)'), rate),
         h('label', { class: 'toggle' }, fs, h('span', { class: 'toggle-ui' }), h('span', {}, 'Go full screen in kid mode'))));
+    if (S.voiceStyle === 'booyo' && bvReady()) setTimeout(bvStatus, 30);
 
     // progress
     var maxSkill = Math.max.apply(null, SKILLS.map(function (s) { return progress.skills[s] || 0; }).concat([1]));
@@ -1032,7 +1150,7 @@
     var head = h('header', { class: 'phead' },
       h('div', { class: 'pbrand' }, h('img', { src: 'icons/icon-192.png', alt: '', width: '192', height: '192' }), h('div', {}, h('h1', {}, 'Booyo'), h('p', {}, 'Parent corner'))),
       startBtn);
-    var foot = h('footer', { class: 'pfoot' }, 'Booyo v3.4.0 · works offline · made for home learning · Made by Savir and his dad · ',
+    var foot = h('footer', { class: 'pfoot' }, 'Booyo v3.5.0 · works offline · made for home learning · Made by Savir and his dad · ',
       h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener', id: 'footPrivacy' }, 'Privacy'));
     if (PPAGE === 'menu') {
       var menu = h('nav', { class: 'pmenu', 'aria-label': 'Parent corner sections' }, PPAGES.map(function (pg) {
@@ -1110,7 +1228,7 @@
   function bandCfg() { return BAND_CFG[band()] || BAND_CFG['4-5']; }
   function lvl(skill) { var v = (progress.adapt || {})[skill] || 0; return Math.max(-1, Math.min(1, v)); }
   function L(skill) { return lvl(skill) + 1; }
-  function noVoice() { if (!Speech.ok) return true; if (!Speech.voices.length) Speech.load(); return !Speech.voices.length; }
+  function noVoice() { if (bvOn()) return false; if (!Speech.ok) return true; if (!Speech.voices.length) Speech.load(); return !Speech.voices.length; }
 
   /* ---------- Booyo (inline SVG, animated with CSS) ---------- */
   var OWL_SVG = '<svg viewBox="0 0 160 172" width="100%" height="100%" aria-hidden="true">' +
@@ -1597,7 +1715,7 @@
     var story = D.stories[it.story];
     function page(idx) {
       if (idx >= story.pages.length) return question();
-      var pg = story.pages[idx], text = fillName(pg.text), words = [], pos = 0;
+      var pg = story.pages[idx], text = fillName(pg.text), words = [], pos = 0, actGone = false;
       var para = h('p', { class: 'story-text' });
       text.split(/(\s+)/).forEach(function (part) {
         if (/^\s+$/.test(part) || !part) { para.appendChild(document.createTextNode(part)); pos += part.length; return; }
@@ -1610,6 +1728,7 @@
         words.forEach(function (w) { w.el.classList.remove('hl'); });
         talk(text, '📖', function () {
           words.forEach(function (w) { w.el.classList.remove('hl'); });
+          if (pg.act && !actGone) { actGone = true; later(function () { storyAct(story, idx, function () { page(idx + 1); }, true); }, 700 * K); return; }
           later(function () { page(idx + 1); }, 900 * K);
         }, { onboundary: function (e) {
           if (typeof e.charIndex !== 'number') return;
@@ -1913,7 +2032,7 @@
     { id: 'alldone', label: 'All done', say: 'All done!', bn: 'Sob shesh! (সব শেষ!)' },
     { id: 'bye', label: 'Goodbye', say: 'Bye bye! See you next time!', bn: 'Abar dekha hobe! (আবার দেখা হবে!)' }
   ];
-  var FV_LINE_RE = /^(greet|name|praise_\d{1,2}|try_\d{1,2}|x_[a-z0-9_]{1,60}|start|break|alldone|bye|custom_[a-z0-9]{1,16}|abc_[A-Z]|num_\d{1,2}|color_[a-z]{1,12}|shape_[a-z]{1,12}|st_[a-z0-9]{1,16}_(\d{1,2}|q)|sm_[a-z]{1,12}|sg_(whole|hooray|[wcae]_[a-z]{1,12}))$/;
+  var FV_LINE_RE = /^(greet|name|praise_\d{1,2}|try_\d{1,2}|x_[a-z0-9_]{1,60}|start|break|alldone|bye|custom_[a-z0-9]{1,16}|abc_[A-Z]|num_\d{1,2}|color_[a-z]{1,12}|shape_[a-z]{1,12}|st_[a-z0-9]{1,16}_(\d{1,2}|q|i\d{1,2}(q|ok|[bf]\d))|sm_[a-z]{1,12}|sg_(whole|hooray|[wcae]_[a-z]{1,12}))$/;
 
   function normName(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); }
   function fmtBytes(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
@@ -2163,6 +2282,16 @@
     D.stories.forEach(function (s) {
       var g = 'story_' + s.id;
       s.pages.forEach(function (p, i) { var dep = /\{name\}/.test(p.text); add({ id: 'st_' + s.id + '_' + i, sec: g, text: fillName(p.text), label: 'Page ' + (i + 1), alt: 'Page ' + (i + 1) + ' of ' + s.pages.length, nameDep: dep, nmUsed: dep ? sn : '', forceNew: true }); });
+      s.pages.forEach(function (p, i) {   /* v3.5 interactive pages */
+        var a = p.act; if (!a) return;
+        var b = 'st_' + s.id + '_i' + i, al = 'Page ' + (i + 1) + ' activity';
+        add({ id: b + 'q', sec: g, text: fillName(a.say), label: al, alt: 'Booyo asks (' + a.type + ')' });
+        if (a.ok) add({ id: b + 'ok', sec: g, text: fillName(a.ok), label: al, alt: 'The cheer after it' });
+        (a.choices || []).forEach(function (c, ci) {
+          if (c.text) add({ id: b + 'b' + ci, sec: g, text: fillName(c.text), label: 'Branch: ' + c.label, alt: 'If the child picks ' + c.label });
+          if (c.say) add({ id: b + 'f' + ci, sec: g, text: fillName(c.say), label: 'Answer: ' + c.label, alt: 'If the child picks ' + c.label });
+        });
+      });
       var qd = /\{name\}/.test(s.q.say);
       add({ id: 'st_' + s.id + '_q', sec: g, text: fillName(s.q.say), label: 'Question', alt: 'The question at the end', nameDep: qd, nmUsed: qd ? sn : '', forceNew: true });
     });
@@ -2353,38 +2482,65 @@
     var f = fvFind(ref, ctx);
     return f ? [f] : null;
   }
-  /* Split text into [{clip}|{text}] parts. Returns null when nothing is recorded (then the built-in voice speaks it as before). */
+  /* Split text into [{clip}|{text}] parts. Returns null when nothing is recorded (then the built-in voice speaks it as before).
+     v3.5 priority: Family Voices recordings > the bundled Booyo voice (natural) > the device voice. */
   function fvPlan(text) {
-    if (!settings.fvOn || !FV.ready || !text) return null;
-    var voices = fvActiveVoices(); if (!voices.length) return null;
-    var P = fvPhrases(), s = String(text), low = s.toLowerCase(), n = s.length;
+    if (!text) return null;
+    var voices = settings.fvOn && FV.ready ? fvActiveVoices() : [], bv = bvOn();
+    if (!voices.length && !bv) return null;
+    var P = voices.length ? fvPhrases() : [], BP = bv ? bvPhrases() : [];
+    var s = String(text), low = s.toLowerCase(), n = s.length;
     var parts = [], buf = '', i = 0, any = false, ctx = { pref: null, voices: voices };
     function flush() { var t = buf.replace(/^[\s.!?,]+/, '').trim(); if (/[\p{L}\p{N}]/u.test(t)) parts.push({ text: t }); buf = ''; }
     function sentStart(k) { var j = k - 1; while (j >= 0 && /\s/.test(s[j])) j--; return j < 0 || /[.!?]/.test(s[j]); }
+    function endOk(end) { var pn = /^[.!?,:]*/.exec(s.slice(end))[0].length; return end + pn < n && !/\s/.test(s[end + pn]) ? -1 : end + pn; }
+    function piece(pc) {   /* one piece of a registered sentence: family clip, else Booyo clip, else device voice */
+      var f = voices.length && pc.id ? fvFind(pc.id, ctx) : null;
+      if (f) return { clip: f.rec, voice: f.voice, text: pc.text, fam: true };
+      var b = bv && pc.id !== 'name' ? bvLookup(pc.text) : null;
+      if (b) return { clip: bvRec(b[0].h), voice: BV.voice, text: pc.text };
+      return /[\p{L}\p{N}]/u.test(pc.text) ? { text: pc.text } : null;
+    }
     while (i < n) {
       var hit = null;
       if (i === 0 || !/[\p{L}\p{N}']/u.test(s[i - 1])) {
-        /* longest registered sentence wins ("2 fish!" must not be cut short by a recent "2!") */
-        if (FV.dyn && sentStart(i)) for (var di = 0, bestLen = 0; di < FV.dyn.length; di++) {
+        var ss = sentStart(i);
+        /* 1) family recordings: longest registered sentence wins ("2 fish!" must not be cut short by a recent "2!") */
+        if (voices.length && FV.dyn && ss) for (var di = 0, bestLen = 0; di < FV.dyn.length; di++) {
           var de = FV.dyn[di];
           if (de.p.length <= bestLen || low.substr(i, de.p.length) !== de.p) continue;
-          var dend = i + de.p.length, dp = /^[.!?,:]*/.exec(s.slice(dend))[0].length;
-          if (dend + dp < n && !/\s/.test(s[dend + dp])) continue;
+          var dend = endOk(i + de.p.length); if (dend < 0) continue;
           var sp = [], anyClip = false;
-          de.seq.forEach(function (pc) {
-            var f = pc.id ? fvFind(pc.id, ctx) : null;
-            if (f) { sp.push({ clip: f.rec, voice: f.voice, text: pc.text }); anyClip = true; } else if (/[\p{L}\p{N}]/u.test(pc.text)) sp.push({ text: pc.text });
-          });
-          if (anyClip) { hit = { parts: sp, end: dend + dp }; bestLen = de.p.length; }
+          de.seq.forEach(function (pc) { var x = piece(pc); if (x) { if (x.fam) anyClip = true; sp.push(x); } });
+          if (anyClip) { hit = { parts: sp, end: dend }; bestLen = de.p.length; }
         }
         for (var k = 0; k < P.length && !hit; k++) {
           var e = P[k];
           if (low.substr(i, e.p.length) !== e.p) continue;
           var end = i + e.p.length, punct = /^[.!?,:]*/.exec(s.slice(end))[0].length;
           if (e.kind === 'name') { if (end < n && /[\p{L}\p{N}]/u.test(s[end])) continue; punct = 0; }
-          else if (!sentStart(i) || (end + punct < n && !/\s/.test(s[end + punct]))) continue;
+          else if (!ss || (end + punct < n && !/\s/.test(s[end + punct]))) continue;
           var clips = fvResolve(e.ref, ctx);
           if (clips) hit = { clips: clips, end: end + punct, text: s.slice(i, end + punct) };
+        }
+        /* 2) the bundled Booyo voice: a whole recorded sentence, or the pieces of a registered one (whichever is longer) */
+        if (!hit && bv && ss) {
+          var bw = null, bd = null, bdLen = 0;
+          for (var bk = 0; bk < BP.length; bk++) {
+            var bp = BP[bk];
+            if (low.substr(i, bp.length) !== bp) continue;
+            var bend = endOk(i + bp.length); if (bend < 0) continue;
+            bw = { len: bp.length, end: bend, parts: bvParts(BV.map[bp], s.slice(i, bend)) }; break;   // BP is longest-first
+          }
+          if (FV.dyn) for (var dj = 0; dj < FV.dyn.length; dj++) {
+            var dd = FV.dyn[dj];
+            if (dd.p.length <= bdLen || low.substr(i, dd.p.length) !== dd.p) continue;
+            var ddend = endOk(i + dd.p.length); if (ddend < 0) continue;
+            var sq = [], anyB = false;
+            dd.seq.forEach(function (pc) { var x = piece(pc); if (x) { if (x.clip) anyB = true; sq.push(x); } });
+            if (anyB) { bd = { len: dd.p.length, end: ddend, parts: sq }; bdLen = dd.p.length; }
+          }
+          hit = bw && (!bd || bw.len >= bd.len) ? bw : bd;
         }
       }
       if (hit && hit.parts) { flush(); hit.parts.forEach(function (x) { parts.push(x); }); any = true; i = hit.end; }
@@ -2396,6 +2552,82 @@
     }
     flush();
     return any ? parts : null;
+  }
+
+  /* =====================================================================
+     v3.5 BOOYO VOICE (natural): pre-recorded clips shipped with the app (voice/*.m4a, AAC mono), made offline with
+     Kokoro-82M (Apache-2.0), voice "af_heart". voice/index.js maps each line's text to a clip. Same-origin files only.
+     The service worker keeps the most-heard lines ready; every other clip is saved the first time it plays,
+     or all at once with "Download all Booyo voice" in the parent corner.
+     ===================================================================== */
+  var BV = { idx: window.TL_VOICE || null, map: null, ph: null, pk: '', recs: {}, voice: { id: 'booyo', label: 'Booyo', icon: '🦉', bv: true },
+    dl: { cached: -1, total: 0, busy: false, done: 0, failed: 0, err: '' } };
+  function bvReady() { return !!(BV.idx && BV.idx.t && BV.idx.d); }
+  function bvOn() { return settings.voiceStyle === 'booyo' && bvReady() && !(TEST && QS.tlbv !== '1'); }
+  function bvRec(hh) {
+    if (!BV.recs[hh]) BV.recs[hh] = { line: 'bv:' + hh, url: (BV.idx.base || 'voice/') + hh + (BV.idx.ext || '.m4a'), dur: BV.idx.d[hh] || 2000, bv: true, h: hh };
+    return BV.recs[hh];
+  }
+  function bvBuild() {
+    var key = storyName() + '|' + smKid();
+    if (BV.map && BV.pk === key) return;
+    var map = {}, T = BV.idx.t, PC = BV.idx.p || {}, kid = smKid(), whole;
+    Object.keys(T).forEach(function (t) { map[t] = [{ h: T[t] }]; });
+    whole = Object.keys(map);
+    (BV.idx.tpl || []).forEach(function (tp) {   /* lines with a name in them: recorded pieces around the name */
+      var nm = tp.k === 'story' ? storyName() : kid;
+      if (!nm) return;
+      var key2 = lnNorm(tp.t.replace(/\{name\}|\{kid\}|\{Kid\}/, nm));
+      if (map[key2]) return;
+      var ps = [];
+      if (tp.a) ps.push({ h: tp.a, text: tp.at });
+      ps.push({ name: tp.s ? nm + "'s" : nm });   /* possessive titles: "Maya's" by the device voice */
+      if (tp.b) ps.push({ h: tp.b, text: tp.bt });
+      map[key2] = ps;
+    });
+    whole = Object.keys(map);   /* whole sentences (+ name templates) can start a match; pieces only fill registered sentences */
+    Object.keys(PC).forEach(function (t) { if (!map[t]) map[t] = [{ h: PC[t] }]; });
+    BV.map = map; BV.pk = key;
+    BV.ph = whole.sort(function (a, b) { return b.length - a.length; });
+  }
+  function bvPhrases() { bvBuild(); return BV.ph; }
+  function bvLookup(text) { if (!bvReady()) return null; bvBuild(); return BV.map[lnNorm(text)] || null; }
+  function bvParts(list, text) {
+    return list.map(function (x) { return x.name ? { text: x.name } : { clip: bvRec(x.h), voice: BV.voice, text: x.text || text }; });
+  }
+  function bvCovers(text) { var p = bvOn() ? fvPlan(text) : null; return !!p && p.every(function (x) { return x.clip || !/[\p{L}\p{N}]/u.test(x.text); }); }
+  function bvAll() { return bvReady() ? Object.keys(BV.idx.d) : []; }
+  function bvSW() { return navigator.serviceWorker && navigator.serviceWorker.controller; }
+  function bvPaint() {
+    var d = BV.dl, bar = document.getElementById('bvBar'), st = document.getElementById('bvStat'), btn = document.getElementById('bvDl');
+    var tot = d.total || bvAll().length, have = d.busy ? d.done : d.cached;
+    if (bar) { var pct = tot && have >= 0 ? Math.round(have / tot * 100) : 0; bar.style.width = pct + '%'; bar.parentNode.setAttribute('aria-valuenow', String(pct)); }
+    if (st) st.textContent = !bvSW() ? (location.protocol === 'file:' ? 'Opened from a file: the voice files are already on this device.' : 'Saving for offline needs the app opened from https://booyo.app (or the installed app).')
+      : d.err ? 'Download stopped: ' + d.err + '. Check the internet connection and try again.'
+      : d.busy ? 'Downloading… ' + d.done + ' of ' + tot + ' clips'
+      : d.cached < 0 ? 'Checking…'
+      : d.cached >= tot ? '✅ All ' + tot + ' Booyo voice clips are saved: the natural voice works offline.'
+      : d.cached + ' of ' + tot + ' clips saved (the most-heard lines are always saved; the rest are saved when first heard).' + (d.failed ? ' ' + d.failed + ' could not be downloaded.' : '');
+    if (btn) { btn.disabled = !bvSW() || d.busy || (d.cached >= tot && tot > 0); btn.textContent = d.busy ? '⏳ Downloading…' : d.cached >= tot && tot > 0 ? '✅ Downloaded' : '⬇ Download all Booyo voice for offline use (' + fmtBytes((BV.idx && BV.idx.bytes) || 0) + ')'; }
+  }
+  function bvStatus() { var c = bvSW(); if (c && bvReady()) c.postMessage({ type: 'bv-status', files: bvAll() }); bvPaint(); }
+  function bvDownloadAll() {
+    var c = bvSW(); if (!c || !bvReady() || BV.dl.busy) return;
+    BV.dl.busy = true; BV.dl.done = 0; BV.dl.failed = 0; BV.dl.err = ''; BV.dl.total = bvAll().length; bvPaint();
+    c.postMessage({ type: 'bv-all', files: bvAll() });
+  }
+  if (navigator.serviceWorker) {
+    try {
+      navigator.serviceWorker.addEventListener('message', function (e) {
+        var m = e.data || {}, d = BV.dl;
+        if (m.type === 'bv-status') { d.cached = m.cached; d.total = m.total; if (!d.busy) bvPaint(); }
+        else if (m.type === 'bv-prog') {
+          d.done = m.done; d.failed = m.failed; d.total = m.total;
+          if (m.end) { d.busy = false; d.cached = m.cached; d.err = m.cached < m.total && m.failed ? 'no connection' : ''; if (!d.err) toast('Booyo voice saved for offline ✓'); }
+          bvPaint();
+        }
+      });
+    } catch (e) { /* old browser */ }
   }
 
   /* TEST only: an in-memory family voice with tiny silent clips for the given lines ('*' = every line; null = remove) */
@@ -2432,7 +2664,7 @@
   }
   /* call from a tap: lets iOS play later clips without another tap */
   function fvUnlock() {
-    if (FV.unlocked || !settings.fvOn || !fvActiveVoices().length) return;
+    if (FV.unlocked || !((settings.fvOn && fvActiveVoices().length) || bvOn())) return;
     FV.unlocked = true;
     try { var a = fvAudio(); a.src = fvSilentUrl(); var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* ignore */ }
   }
@@ -2444,8 +2676,9 @@
     var b = h('div', { class: 'fv-badge' + (o ? '' : ' float'), 'aria-hidden': 'true' }, h('span', { class: 'fv-b-ic' }, v.icon || '💖'), h('span', { class: 'fv-b-l' }, v.label));
     if (o) o.appendChild(b); else document.body.appendChild(b);
   }
-  function fvPlayClip(rec, voice, cb, preview) {
-    var a = fvAudio(), my = ++FV.tok, done = false, t = 0;
+  function fvPlayClip(rec, voice, cb, preview, po) {
+    var a = fvAudio(), my = ++FV.tok, done = false, t = 0, rate = 1;
+    po = po || {};
     function fin(ok) {
       if (done) return; done = true; clearTimeout(t);
       if (FV.tok === my) { a.onended = a.onerror = null; fvBadge(null); }
@@ -2456,11 +2689,21 @@
       a.onended = function () { fin(true); };
       a.onerror = function () { fin(false); };
       a.src = fvUrl(rec);
-      fvBadge(voice);
-      fvLog({ kind: preview ? 'preview' : 'clip', line: rec.line, voice: voice.label });
+      if (rec.bv) {   /* Booyo voice: style volume, Calm mode a little quieter and slower, speed slider nudges it */
+        var vp = VOICE_STYLES.booyo;
+        rate = po.rate || Math.max(0.85, Math.min(1.15, (Number(settings.speechRate) || 0.85) / 0.85)) * (settings.calm ? 0.94 : 1);
+        a.volume = Math.max(0, Math.min(1, (po.vol || vp.clipVol) * (calmish() ? 0.8 : 1)));
+        try { a.preservesPitch = a.mozPreservesPitch = a.webkitPreservesPitch = po.pitchy ? false : true; } catch (e) { /* old browser */ }
+        a.defaultPlaybackRate = rate; a.playbackRate = rate;
+        fvBadge(null);
+      } else {
+        a.volume = 1; a.defaultPlaybackRate = 1; a.playbackRate = 1;
+        fvBadge(voice);
+      }
+      fvLog({ kind: rec.bv ? 'bv' : preview ? 'preview' : 'clip', line: rec.line, voice: voice.label, text: rec.bv ? (po.text || '') : undefined });
       var p = a.play();
       if (p && p.catch) p.catch(function (e) { if (FV.tok === my && !(e && e.name === 'AbortError')) fin(false); });
-      t = setTimeout(function () { fin(true); }, (rec.dur || FV_MAX_MS) + 2500);
+      t = setTimeout(function () { fin(true); }, (rec.dur || FV_MAX_MS) / rate + 2500);
     } catch (e) { fin(false); }
   }
   function fvSpeak(parts, opts) {
@@ -2469,7 +2712,7 @@
       if (pid !== FV.pid) return;
       if (k >= parts.length) { if (opts.onend) opts.onend(); return; }
       var p = parts[k++];
-      if (p.clip) fvPlayClip(p.clip, p.voice, function (ok) { if (pid !== FV.pid) return; if (ok || !p.text) next(); else Speech.tts(p.text, { onend: next }); });
+      if (p.clip) fvPlayClip(p.clip, p.voice, function (ok) { if (pid !== FV.pid) return; if (ok || !p.text) next(); else Speech.tts(p.text, { onend: next }); }, false, Object.assign({ text: p.text }, opts.po || {}));
       else Speech.tts(p.text, { onend: next });
     }
     next();
@@ -3642,6 +3885,19 @@
   }
 
   /* ---------- live player ---------- */
+  /* v3.5: with the Booyo voice, each line is a bundled chant clip that starts on its bar and is fitted to the bar length
+     (Silly Bounce plays it a little faster and higher; Lullaby a little slower). Returns true when a clip played. */
+  function sgSayBv(text, lineDur) {
+    var list = bvOn() ? bvLookup(text) : null;
+    if (!list) return false;
+    var st = SG.cur ? SG.cur.style : 'lullaby', base = { lullaby: 0.94, march: 1.0, silly: 1.1 }[st] || 1;
+    var ms = 0; list.forEach(function (x) { ms += x.h ? BV.idx.d[x.h] || 0 : 450; });
+    var fit = ms && lineDur ? (ms / 1000) / (lineDur * 0.92) : 0, rate = Math.max(0.85, Math.min(1.45, Math.max(base, fit)));
+    var vol = Math.min(1, ((SG_VOL[settings.sgVol] || SG_VOL.soft) / SG_VOL.soft) * 0.75);
+    fvStop(); try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    fvSpeak(bvParts(list, text), { po: { rate: rate, vol: vol, pitchy: st === 'silly' } });
+    return true;
+  }
   function sgSay(text) {
     if (!Speech.ok) return;
     try {
@@ -3711,6 +3967,7 @@
       if (P.plan.whole) { if (i === 0) { fvPlayClip(P.plan.whole.rec, P.plan.whole.voice, function () {}); sgLog({ kind: 'clip', line: 'sg_whole', i: i }); } return; }
       var f = P.plan.parts[L.part];
       if (f) { if (L.li === 0) { fvPlayClip(f.rec, f.voice, function () {}); sgLog({ kind: 'clip', line: L.partId, i: i }); } return; }
+      if (sgSayBv(L.text, comp.lineDur)) { sgLog({ kind: 'bv', i: i, text: L.text }); return; }
       sgSay(L.text); sgLog({ kind: 'tts', i: i, text: L.text });
     }
     function tick() {
@@ -4069,6 +4326,11 @@
                       badge: (function () { var b = document.querySelector('.fv-badge'); return b ? b.textContent : ''; })(), log: FV.log.slice(-80) }; },
                   lines: function () { return fvMaster().lines.map(function (l) { return { id: l.id, sec: l.sec, text: l.text, piece: !!l.piece, cat: l.cat || '', name: l.id === 'name', disabled: !!l.disabled, nameDep: !!l.nameDep }; }); },
                   groups: function () { var v = fvVoices[0] || { id: '_', label: '', lang: 'en', custom: [] }; return fvGroups(v).map(function (g) { return { id: g.id, title: g.title, n: g.lines.length, ids: g.lines.map(function (l) { return l.id; }) }; }); },
+                  stLog: function (clear) { var a = ST.log.slice(); if (clear) ST.log = []; return a; },
+                  bvOn: function () { return bvOn(); }, bvCovers: function (t) { return bvCovers(t); }, bvLookup: function (t) { var l = bvLookup(t); return l ? l.map(function (x) { return x.h || ('[' + x.name + ']'); }) : null; },
+                  bvAudio: function () { var a = FV.audio; return a ? { vol: a.volume, rate: a.playbackRate, src: a.src, paused: a.paused, t: a.currentTime } : null; },
+                  setS: function (k, v) { settings[k] = v; saveSettings(); if (typeof applyA11y === 'function') applyA11y(); return settings[k]; },
+                  bvDl: function () { return Object.assign({}, BV.dl, { sw: !!bvSW(), all: bvAll().length }); },
                   lineSample: function (id) { return lnSample(fvMaster().byId[id]); },
                   tx: function (k, vars) { return TX(k, vars); },
                   plan: function (text) { var p = fvPlan(text); return p ? p.map(function (x) { return { line: x.clip ? x.clip.line : '', voice: x.voice ? x.voice.label : '', text: x.text }; }) : null; },

@@ -645,3 +645,33 @@ body.a11y-contrast .plink, body.a11y-contrast .pfoot a { color: #000; text-decor
 #voiceStyle .seg-btn { font-size: 15px; padding: 10px 12px; }
 body.a11y-contrast .sm-sing-primary, body.a11y-contrast .sm-shelf-primary .sm-play, body.a11y-contrast .sm-shelf-primary .sm-sing { background: #000 !important; color: #fff !important; box-shadow: none; border: 4px solid #000; }
 body.a11y-contrast .sm-choice { border-color: #000 !important; background: #fff !important; }
+
+/* ---------- v3.5 interactive stories ---------- */
+.st-act-screen .st-act-body { display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2.5vh, 22px); padding: 8px 14px 24px; width: 100%; box-sizing: border-box; }
+.st-act-screen .gmain { display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2.5vh, 22px); }
+.st-act-q { font-size: clamp(24px, 5vw, 40px); font-weight: 900; text-align: center; margin: 4px 0 0; line-height: 1.25; max-width: 860px; }
+.st-act-area.choices { width: 100%; max-width: 760px; }
+.st-act-area .choice { min-height: clamp(120px, 22vw, 190px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.st-act-area .choice-emoji { font-size: clamp(56px, 13vw, 100px); line-height: 1.1; font-family: var(--emoji); }
+.st-l { font-size: clamp(18px, 3.6vw, 26px); font-weight: 800; }
+.st-count-row { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 3vw, 26px); }
+.st-count-row .count-item { min-width: 88px; min-height: 88px; background: rgba(255,255,255,.7); font-size: clamp(56px, 13vw, 96px); cursor: pointer; }
+.st-count-row .count-item.counted { background: #fff59d; }
+.st-move-e { font-size: clamp(110px, 28vw, 200px); line-height: 1.1; font-family: var(--emoji); animation: stBounce 1s ease-in-out infinite; }
+@keyframes stBounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-14px) scale(1.06); } }
+.st-branch-art { pointer-events: none; }
+.st-act-row { justify-content: center; }
+.skip-btn.st-keep { position: static; width: auto; height: auto; min-height: 64px; border-radius: 40px; padding: 10px 26px; display: inline-flex; align-items: center; gap: 10px;
+  font: 900 clamp(20px, 4vw, 26px)/1 var(--font); color: #3e2723; }
+.skip-btn.st-keep::after { display: none; }
+body.a11y-big .skip-btn.st-keep { min-height: 84px; padding: 14px 34px; }
+
+/* ---------- v3.5 Booyo voice download ---------- */
+.bv-dl { margin: 10px 0 4px; padding: 12px; border-radius: 16px; background: #f1f8e9; }
+.bv-track { height: 14px; border-radius: 8px; background: #dcedc8; overflow: hidden; }
+.bv-bar { height: 100%; width: 0; background: #2e7d32; border-radius: 8px; transition: width .3s; }
+/* v3.5: phone portrait – all four Make a Story / Sing My Story picks fit on one screen */
+@media (max-width: 520px) and (orientation: portrait) {
+  .sm-choices { gap: 14px; }
+  .sm-choices .choice, .sm-choice { min-height: clamp(140px, 23vh, 210px); padding: 10px 8px; }
+}
