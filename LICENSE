@@ -1,0 +1,27 @@
+Booyo
+Copyright (c) 2026 Masfique Mehedi. All rights reserved.
+
+Booyo(TM) is a trademark of Masfique Mehedi.
+
+This repository is public so that the Booyo web app can be served and its privacy
+claims can be inspected. Being able to see the code does NOT grant a license to it.
+
+Unless a file says otherwise, the Booyo source code, stories, songs, lyrics, artwork,
+the owl character, logo, icons, the name "Booyo" and all other original content are
+the property of Masfique Mehedi. No permission is granted to copy, modify, distribute,
+sublicense, sell, rebrand or republish them, in whole or in part, without prior written
+permission from the copyright holder. Using the app at https://booyo.app as intended
+is welcome and free (see terms.html).
+
+Third-party notices
+-------------------
+Some files are produced with third-party material that is licensed separately:
+
+- voice/*.m4a: speech clips generated with the Kokoro-82M model (hexgrad/Kokoro-82M),
+  licensed under the Apache License, Version 2.0:
+  https://www.apache.org/licenses/LICENSE-2.0
+
+Full details and attributions: see CREDITS.md (also shown at credits.html).
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+Contact: masfique@gmail.com

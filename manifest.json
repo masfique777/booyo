@@ -1,7 +1,7 @@
 {
   "name": "Booyo",
   "short_name": "Booyo",
-  "description": "Offline, ad-free learning games for ages 2-6, guided by Booyo the owl.",
+  "description": "Free, offline, ad-free learning play for ages 2-6: letters, numbers, stories and songs with Booyo the owl.",
   "start_url": "./index.html",
   "scope": "./",
   "id": "./index.html",

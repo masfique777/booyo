@@ -319,23 +319,36 @@
     repeatFn = function () { Speech.say(greet); };
     Speech.say(greet);
   }
+  /* v3.6: three ready-made Booyo songs, so a child can sing right away (built from Make a Story picks, so every
+     line already has a bundled Booyo-voice chant clip). They are never saved; a child's own stories come first. */
+  var SG_READY = [['biscuit', 'beach', 'picnic', 'dance'], ['dino', 'moon', 'rainbow', 'hug'], ['cat', 'forest', 'friend', 'nap']];
+  function sgReadySongs() {
+    var C = D.storyMaker, f = function (list, id) { return list.filter(function (x) { return x.id === id; })[0]; };
+    return SG_READY.map(function (k, i) {
+      var p = { who: f(C.who, k[0]), where: f(C.where, k[1]), what: f(C.what, k[2]), end: f(C.end, k[3]) };
+      return { id: 'ready_song_' + (i + 1), ready: true, t: 0, author: '', title: smTitle(p), cover: p.who.e + p.where.e,
+        picks: { who: k[0], where: k[1], what: k[2], end: k[3] }, pages: smPages(p).map(function (x) { return { e: x.e, text: x.text }; }), clip: null, mime: '', dur: 0 };
+    });
+  }
   function kidSingSong() {
-    /* Sing a Song: pick a saved story to sing, or start Make a Story with a tip that singing comes after. */
-    var withSong = SM.stories.filter(function (x) { return x; });
-    if (!withSong.length) {
-      Speech.say(TX('sm_singtip'), { onend: function () { storyMaker(null); } });
-      return;
-    }
+    /* Sing a Song: the child's saved stories (newest first), then ready-made Booyo songs, then "New story". */
+    var own = SM.stories.filter(function (x) { return x; }).slice().reverse().slice(0, 4);
+    var ownTitles = own.map(function (x) { return x.title; });
+    var ready = sgReadySongs().filter(function (r) { return ownTitles.indexOf(r.title) < 0; }).slice(0, Math.max(1, Math.min(3, 5 - own.length)));
     mode = 'kid'; enterKidGuards();
-    var tiles = withSong.slice().reverse().slice(0, 8).map(function (st, i) {
+    var tiles = own.map(function (st) {
       return h('button', { class: 'tile tone-sun', 'data-story': st.id, 'aria-label': 'Sing ' + st.title,
         onclick: function () { Sound.pop(); songPicker(st, { parent: false, back: kidSingSong }); } },
         h('span', { class: 'tile-emoji' }, '🎵' + (st.cover || '📖')), h('span', { class: 'tile-label' }, st.title));
-    });
-    tiles.push(h('button', { class: 'tile tone-teal', 'aria-label': 'Make a new story to sing',
+    }).concat(ready.map(function (st) {
+      return h('button', { class: 'tile tone-mint sg-ready', 'data-story': st.id, 'aria-label': 'Sing ' + st.title,
+        onclick: function () { Sound.pop(); songPicker(st, { parent: false, back: kidSingSong }); } },
+        h('span', { class: 'tile-emoji' }, st.cover), h('span', { class: 'tile-label' }, st.title));
+    }));
+    tiles.push(h('button', { class: 'tile tone-teal', id: 'sgNewStory', 'aria-label': 'Make a new story to sing',
       onclick: function () { Sound.pop(); storyMaker(null); } },
       h('span', { class: 'tile-emoji' }, '✨'), h('span', { class: 'tile-label' }, 'New story')));
-    show(h('main', { class: 'screen kid home-screen more-screen' },
+    show(h('main', { class: 'screen kid home-screen more-screen sing-pick-screen' },
       kidBar({}),
       h('h1', { class: 'hello sm-sing-hello' }, 'Sing a Song! 🎵'),
       h('div', { class: 'tiles n' + Math.min(tiles.length, 4) }, tiles)), 'kidSing');
@@ -359,7 +372,7 @@
   }
 
   function splash() {
-    mode = 'kid';
+    mode = 'kid'; zoomLock(true);
     var go = function () { Sound.resume(); fvUnlock(); kidHome(); };
     show(h('main', { class: 'screen kid splash' },
       h('img', { class: 'brand-icon bounce', src: 'icons/icon-512.png', alt: 'Booyo', width: '512', height: '512' }),
@@ -859,8 +872,13 @@
   document.addEventListener('visibilitychange', saveUsage);
 
   /* ---------- toddler-proofing guards ---------- */
+  /* v3.6: pinch-zoom is allowed for grown-ups (WCAG 1.4.4); kid mode locks it so little fingers don't zoom by accident */
+  function zoomLock(on) {
+    var m = document.querySelector('meta[name="viewport"]'); if (!m) return;
+    m.setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover' + (on ? ', maximum-scale=1' : ''));
+  }
   function enterKidGuards() {
-    document.body.classList.add('kidmode');
+    document.body.classList.add('kidmode'); zoomLock(true);
     if (!guardsOn) { guardsOn = true; try { history.pushState({ tl: 'kid' }, ''); } catch (e) { /* file:// quirks */ } }
   }
   window.addEventListener('popstate', function () {
@@ -925,7 +943,7 @@
   function parentMode() {
     stopGuided('parent');
     mode = 'parent'; onBreak = false; warned = false;
-    document.body.classList.remove('kidmode');
+    document.body.classList.remove('kidmode'); zoomLock(false);
     if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
     Speech.stop();
     renderParent('menu');
@@ -960,6 +978,19 @@
     for (var i = 0; i < 4; i++) out.push(list[(seed + i) % list.length]);
     return out;
   }
+  /* v3.6 public launch: version, feedback mailto (no network: the parent's own mail app sends it), legal links */
+  var APP_VERSION = '3.6.0';
+  var FEEDBACK_TO = 'masfique@gmail.com';
+  function feedbackHref(where) {
+    var body = 'Hi! A little feedback about Booyo:\n\n' +
+      'Device and browser (e.g. iPhone 13, Safari):\n' +
+      'What my child or I liked:\n' +
+      'What was confusing:\n' +
+      'Anything that didn\'t work (a bug):\n\n' +
+      '(Booyo v' + APP_VERSION + ', sent from the ' + (where || 'Parent corner') + '. Please don\'t include your child\'s full name or photos.)';
+    return 'mailto:' + FEEDBACK_TO + '?subject=' + encodeURIComponent('Booyo feedback (v' + APP_VERSION + ')') + '&body=' + encodeURIComponent(body);
+  }
+  function betaTag() { return h('span', { class: 'beta-tag', title: 'Booyo is new and still improving' }, 'Beta'); }
   /* v3.3 Parent corner: a short menu; each section opens its own page */
   var PPAGE = 'menu';
   var PPAGES = [
@@ -969,7 +1000,7 @@
     { id: 'stories', icon: '📚', title: 'My Stories', sub: function () { return SM.stories.length + ' saved stor' + (SM.stories.length === 1 ? 'y' : 'ies') + ' · songs'; } },
     { id: 'calm', icon: '🌙', title: 'Calm & Accessible', sub: function (S) { var on = []; if (S.calm) on.push('Calm'); if (S.schedule) on.push('Schedule'); if (S.bigTargets) on.push('Big buttons'); if (S.contrast) on.push('Contrast'); if (S.captions) on.push('Captions'); if (S.kbd) on.push('Keyboard'); if (S.scan) on.push('Switch'); return on.length ? on.join(' · ') : 'All off'; } },
     { id: 'reports', icon: '📈', title: 'Reports', sub: function () { return progress.stars + ' stars · sessions · offline ideas'; } },
-    { id: 'help', icon: '💡', title: 'Help', sub: function () { return 'Setup tips · privacy · offline'; } }
+    { id: 'help', icon: '💡', title: 'Help', sub: function () { return 'Feedback · setup tips · privacy'; } }
   ];
   function moreOpts(id) {
     var d = h('details', { class: 'more-opts', id: id || null }, h('summary', {}, 'More options'));
@@ -1120,7 +1151,18 @@
         h('li', {}, 'Guided mode needs no grown-up mid-session: it ends by itself at the daily limit, and pauses (timer stopped) if nobody taps for about 2 minutes.'),
         h('li', {}, 'Still lock the device to this app (see the setup tips above): a browser can\'t stop a child from pressing the Home button.'),
         h('li', { id: 'offlineStatus' }, offlineStatusText())),
-      h('p', {}, h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener', id: 'privacyLink', class: 'plink' }, '📄 Read Booyo\'s full privacy page')));
+      h('p', {}, h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener', id: 'privacyLink', class: 'plink' }, '📄 Read Booyo\'s full privacy page')))
+    var aboutCard = function () {
+      return card('💌 Feedback & about Booyo', 'about-card',
+        h('p', { class: 'hint' }, 'Booyo is new (beta). Tell us what your child loved, what was confusing, or anything that didn\'t work. It opens your own email app with a short form; nothing is sent until you press send.'),
+        h('div', { class: 'btn-row' }, h('a', { class: 'pbtn fb-btn', id: 'fbHelp', href: feedbackHref('Parent corner → Help') }, '✉️ Send feedback')),
+        h('h3', {}, '♿ Accessibility'),
+        h('p', { class: 'hint', id: 'a11yNote' }, 'Our goal is WCAG 2.1 level AA. Calm mode, big buttons, high contrast, captions, keyboard and switch play are in 🌙 Calm & Accessible. If anything is hard to use for your child or for you, please send feedback and tell us the device.'),
+        h('p', { class: 'legal-p' }, h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener', id: 'helpPrivacy', class: 'plink' }, '📄 Privacy'), ' · ',
+          h('a', { href: 'terms.html', target: '_blank', rel: 'noopener', id: 'helpTerms', class: 'plink' }, '📜 Terms of use'), ' · ',
+          h('a', { href: 'credits.html', target: '_blank', rel: 'noopener', id: 'helpCredits', class: 'plink' }, '🙏 Credits')));
+    };
+
 
     // guided mode
     var gTog = h('input', { type: 'checkbox', id: 'guidedToggle' }); gTog.checked = S.guided !== false;
@@ -1148,15 +1190,21 @@
     } }, '▶ Start kid mode');
 
     var head = h('header', { class: 'phead' },
-      h('div', { class: 'pbrand' }, h('img', { src: 'icons/icon-192.png', alt: '', width: '192', height: '192' }), h('div', {}, h('h1', {}, 'Booyo'), h('p', {}, 'Parent corner'))),
+      h('div', { class: 'pbrand' }, h('img', { src: 'icons/icon-192.png', alt: '', width: '192', height: '192' }), h('div', {}, h('h1', {}, 'Booyo', betaTag()), h('p', {}, 'Parent corner'))),
       startBtn);
-    var foot = h('footer', { class: 'pfoot' }, 'Booyo v3.5.0 · works offline · made for home learning · Made by Savir and his dad · ',
-      h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener', id: 'footPrivacy' }, 'Privacy'));
+    var foot = h('footer', { class: 'pfoot' },
+      h('p', {}, 'Booyo v' + APP_VERSION + ' · works offline · made for home learning · Made by Savir and his dad'),
+      h('p', { class: 'pfoot-links' }, h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener', id: 'footPrivacy' }, 'Privacy'), ' · ',
+        h('a', { href: 'terms.html', target: '_blank', rel: 'noopener', id: 'footTerms' }, 'Terms'), ' · ',
+        h('a', { href: 'credits.html', target: '_blank', rel: 'noopener', id: 'footCredits' }, 'Credits'), ' · ',
+        h('a', { href: feedbackHref('Parent corner'), id: 'footFeedback' }, 'Send feedback')),
+      h('p', { class: 'pfoot-copy', id: 'copyright' }, '© 2026 Masfique Mehedi. Booyo™'));
     if (PPAGE === 'menu') {
       var menu = h('nav', { class: 'pmenu', 'aria-label': 'Parent corner sections' }, PPAGES.map(function (pg) {
         return h('button', { class: 'pmenu-btn', 'data-ppage': pg.id, onclick: function () { renderParent(pg.id); } },
           h('span', { class: 'pm-ic', 'aria-hidden': 'true' }, pg.icon), h('span', { class: 'pm-t' }, h('b', {}, pg.title), h('small', {}, pg.sub(S))), h('span', { class: 'pm-go', 'aria-hidden': 'true' }, '›'));
-      }));
+      }).concat([h('a', { class: 'pmenu-btn pm-feedback', id: 'pmFeedback', href: feedbackHref('Parent corner menu') },
+          h('span', { class: 'pm-ic', 'aria-hidden': 'true' }, '✉️'), h('span', { class: 'pm-t' }, h('b', {}, 'Send feedback'), h('small', {}, 'Opens your email app · nothing is sent automatically')), h('span', { class: 'pm-go', 'aria-hidden': 'true' }, '›'))]));
       show(h('main', { class: 'screen parent pmain', 'data-ppage': 'menu' }, head,
         S.setupDone ? null : h('div', { class: 'welcome' }, h('b', {}, 'Welcome! '), 'Open ', h('b', {}, '👶 Child'), ' to set your child\'s name and age, and ', h('b', {}, '🎮 Play settings'), ' for the daily time limit. Then tap ', h('b', {}, 'Start kid mode'), '. Next time the app opens straight into kid mode; come back here with the 🔒 button and the grown-up check.'),
         menu, foot), 'parent');
@@ -1170,7 +1218,7 @@
       stories: function () { return [smCard()]; },
       calm: function () { return [a11yCard()]; },
       reports: function () { return [reportCard(), prog, ideas]; },
-      help: function () { return [tipsCard(), privacy]; }
+      help: function () { return [aboutCard(), tipsCard(), privacy]; }
     }[PPAGE]();
     show(h('main', { class: 'screen parent ppage', 'data-ppage': PPAGE }, head,
       h('div', { class: 'ppage-head' }, h('button', { class: 'pbtn ghost', id: 'pBack', onclick: function () { renderParent('menu'); } }, '⬅ Menu'), h('h2', {}, pg.icon + ' ' + pg.title)),
@@ -3734,7 +3782,7 @@
   function sgHash(s) { var x = 2166136261; for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; }
   function sgCompose(rec, styleId) {
     var st = SG_STYLES[styleId] || SG_STYLES.lullaby, lines = sgLines(rec), rnd = seededRand(sgHash(String(rec.id || 'song') + styleId) || 7);
-    var beat = 60 / (st.bpm * (TEST && QS.tlsong ? Number(QS.tlsong) : 1)), LB = st.lineBeats, seg = LB / 2, notes = [], bass = [], pads = [], drums = [], deg = 7;
+    var beat = 60 / (st.bpm * (TEST && QS.tlsong ? Number(QS.tlsong) : 1)), LB = st.lineBeats, seg = LB / 2, notes = [], bass = [], pads = [], drums = [], deg = 7, hook = {};
     function nearest(cur, tones) {
       var best = null, bd = 99;
       tones.forEach(function (t) { [t - 7, t, t + 7, t + 14].forEach(function (c) { if (c < 2 || c > 11) return; var d = Math.abs(c - cur) + (c === cur ? 0.6 : 0) + rnd() * 0.5; if (d < bd) { bd = d; best = c; } }); });
@@ -3763,6 +3811,10 @@
           for (var q = 0; q < seg * 2; q++) { bass.push({ t: t0 + q / 2, d: 0.35, deg: (q % 2 ? c + 7 : c) - 7 }); drums.push({ t: t0 + q / 2, k: 'hat' }); if (q % 2 === 0) drums.push({ t: t0 + q / 2, k: (q / 2) % 2 ? 'clap' : 'kick' }); }
         }
         if (!L) continue;   // intro bar(s): music only, the words start on the next line
+        /* v3.6: the chorus is sung to the same tune every time it comes back, so it is easy to remember and sing along */
+        var mkey = L.kind === 'chorus' ? L.partId + ':' + L.li + ':' + s : '';
+        if (mkey && hook[mkey]) { hook[mkey].forEach(function (n) { notes.push({ t: t0 + n.t, d: n.d, deg: n.deg }); }); deg = hook[mkey][hook[mkey].length - 1].deg; continue; }
+        var n0 = notes.length;
         var pat = L.kind === 'outro' ? (s === 0 ? [seg / 2, seg / 2] : [seg]) : st.rhythms[Math.floor(rnd() * st.rhythms.length)];
         var lastSeg = s === 1 && (L.li === 1 || L.kind === 'outro'), pos = 0;
         for (var k = 0; k < pat.length; k++) {
@@ -3771,6 +3823,7 @@
           notes.push({ t: t0 + pos, d: pat[k], deg: deg });
           pos += pat[k];
         }
+        if (mkey) hook[mkey] = notes.slice(n0).map(function (n) { return { t: n.t - t0, d: n.d, deg: n.deg }; });
       }
     }
     var lineDur = LB * beat;
@@ -4310,6 +4363,13 @@
                       ps.push({ id: 'sfill' + i + '_' + Date.now().toString(36), t: Date.now() - (n - i) * 60000, author: smKid(), title: smTitle(p), cover: p.who.e + p.where.e,
                         picks: { who: p.who.id, where: p.where.id, what: p.what.id, end: p.end.id }, pages: smPages(p).map(function (x) { return { e: x.e, text: x.text }; }), clip: null, mime: '', dur: 0 }); }
                     return ps.reduce(function (pr, r) { return pr.then(function () { k++; return smSave(r); }); }, Promise.resolve()).then(function () { smRefresh(); return k; }); },
+                  sgSample: function (i, style) { if (!TEST) return Promise.resolve(null); var rec = sgReadySongs()[i || 0], sty = style || 'march';
+                    return sgRender(rec, sty, { family: false }).then(function (r) { var base = { lullaby: 0.94, march: 1.0, silly: 1.1 }[sty] || 1;
+                      var lines = r.comp.lines.map(function (L, j) { var list = bvLookup(L.text) || [], ms = 0; list.forEach(function (x) { ms += x.h ? BV.idx.d[x.h] || 0 : 450; });
+                        var fit = ms ? (ms / 1000) / (r.comp.lineDur * 0.92) : 0; return { at: r.lead + r.comp.lineAt(j), text: L.text, clips: list.map(function (x) { return x.h || null; }), rate: Math.max(0.85, Math.min(1.45, Math.max(base, fit))) }; });
+                      return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok({ wav: String(fr.result).split(',')[1], lines: lines, title: rec.title, dur: r.dur, peak: r.peak }); }; fr.readAsDataURL(r.blob); }); }); },
+                  compose: function (i, style) { var c = sgCompose(sgReadySongs()[i || 0], style || 'march'), LB = c.st.lineBeats; return { LB: LB, kinds: c.lines.map(function (L) { return L.kind + ':' + L.partId + ':' + L.li; }), notes: c.notes }; },
+                  readySongs: function () { return sgReadySongs().map(function (r) { return { id: r.id, title: r.title, picks: r.picks }; }); },
                   sg: function () { var P = SG.cur, o = owl(); return { active: !!P, style: P ? P.style : '', state: P && P.ctx ? P.ctx.state : '', sources: P ? P.sources.length : 0,
                       now: P ? P.now() : 0, line: P ? P.line : -1, paused: P ? P.paused : false, claps: P ? P.claps : 0, recState: P ? P.recState : '', kid: !!(P && P.kid),
                       micBlocked: SG.micBlocked, vol: P ? P.vol : 0, lines: P ? P.comp.lines.map(function (L) { return L.text; }) : [], lineDur: P ? P.comp.lineDur : 0, beat: P ? P.comp.beat : 0, end: P ? P.comp.end : 0,

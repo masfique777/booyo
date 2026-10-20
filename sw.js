@@ -5,12 +5,13 @@
    v3.5 Booyo voice: clips live in voice/<hash>.m4a (content-hashed, so they never go stale) in their own cache.
    The most-heard lines are saved at install; every other clip is saved the first time it plays, or all at once
    when a parent taps "Download all Booyo voice" (the page asks via postMessage; the page itself can't fetch: CSP connect-src 'none'). */
-var CACHE = 'booyo-v3.5.0';
+// v3.6 public launch: terms.html, credits.html and the share card are precached too.
+var CACHE = 'booyo-v3.6.0';
 var VCACHE = 'booyo-voice-1';
 var ASSETS = [
-  './', './index.html', './app.js', './data.js', './style.css', './manifest.json', './privacy.html', './voice/index.js',
+  './', './index.html', './app.js', './data.js', './style.css', './manifest.json', './privacy.html', './terms.html', './credits.html', './voice/index.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png', './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/favicon-16.png', './icons/favicon.ico', './favicon.ico'
+  './icons/apple-touch-icon.png', './icons/share-card.png', './icons/favicon-32.png', './icons/favicon-16.png', './icons/favicon.ico', './favicon.ico'
 ];
 var VOICE_RE = /\/voice\/([0-9a-f]{10})\.m4a$/;
 try { importScripts('./voice/index.js'); } catch (e) { /* no voice pack: the device voice is used */ }

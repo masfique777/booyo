@@ -675,3 +675,37 @@ body.a11y-big .skip-btn.st-keep { min-height: 84px; padding: 14px 34px; }
   .sm-choices { gap: 14px; }
   .sm-choices .choice, .sm-choice { min-height: clamp(140px, 23vh, 210px); padding: 10px 8px; }
 }
+/* v3.6 public launch: Beta tag (parent + site pages only), feedback, legal footer */
+.beta-tag { display: inline-block; vertical-align: middle; margin-left: 8px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  background: var(--sun, #ffc93c); color: #3d2b00; border-radius: 999px; padding: 2px 9px; line-height: 1.5; position: relative; top: -2px; }
+a.pmenu-btn { text-decoration: none; }
+a.pbtn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.pfoot p { margin: 4px 0; }
+.pfoot-links a { display: inline-block; padding: 12px 8px; min-height: 48px; box-sizing: border-box; }
+.pfoot-copy { font-weight: 700; }
+.legal-p a { display: inline-block; padding: 10px 2px; min-height: 44px; box-sizing: border-box; }
+body.a11y-contrast .beta-tag { background: #000; color: #fff; }
+.screen.parent .pbtn { min-height: 48px; }
+.more-opts > summary { min-height: 48px; display: flex; align-items: center; box-sizing: border-box; }
+/* v3.6 Sing My Story on phones: covers on one line, and the song controls always fit on screen */
+.sing-pick-screen .tile-emoji { white-space: nowrap; font-size: clamp(44px, 10vw, 84px); letter-spacing: -2px; }
+.sing-pick-screen .tile-label { font-size: clamp(21px, 4.2vw, 34px); line-height: 1.15; }
+.sing-pick-screen .tile { min-height: clamp(140px, 24vh, 240px); padding: 10px 8px; }
+@media (max-width: 520px) and (orientation: portrait) {
+  .sg-screen .sg-controls { flex-wrap: nowrap; gap: 10px; padding: 4px 0 12px; }
+  .sg-screen .sg-ctrl { width: 68px; height: 68px; font-size: 34px; }
+  .sg-screen .sg-clap { width: 88px; height: 88px; font-size: 50px; }
+  .sg-screen .sg-mic-n { top: 2px; right: 4px; font-size: 16px; }
+  .sg-screen .sg-line { font-size: 20px; padding: 3px 8px; }
+  .sg-screen .sg-lyrics { padding: 8px 10px; }
+}
+@media (max-width: 520px) and (orientation: portrait) and (max-height: 760px) {
+  .sg-screen .gside { padding-top: 6px; }
+  .sg-screen .gside .ollie { width: 76px; }
+  .sg-screen .gmain { gap: 8px; }
+  .sg-screen .sg-title { font-size: 22px; }
+  .sg-screen .sg-style-l { font-size: 16px; }
+  .sg-screen .sg-lyrics { max-height: 30vh; }
+}
+.sing-pick-screen .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 900px; }
+@media (max-aspect-ratio: 1/1), (max-width: 700px) { .sing-pick-screen .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 640px; } }
