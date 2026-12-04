@@ -979,7 +979,7 @@
     return out;
   }
   /* v3.6 public launch: version, feedback mailto (no network: the parent's own mail app sends it), legal links */
-  var APP_VERSION = '3.6.0';
+  var APP_VERSION = '3.7.0';
   var FEEDBACK_TO = 'masfique@gmail.com';
   function feedbackHref(where) {
     var body = 'Hi! A little feedback about Booyo:\n\n' +
@@ -2604,7 +2604,7 @@
 
   /* =====================================================================
      v3.5 BOOYO VOICE (natural): pre-recorded clips shipped with the app (voice/*.m4a, AAC mono), made offline with
-     Kokoro-82M (Apache-2.0), voice "af_heart". voice/index.js maps each line's text to a clip. Same-origin files only.
+     Kokoro-82M (Apache-2.0), voice "af_aoede" (Sparkly Booyo: 1.1x, +2 semitones, light treble). voice/index.js maps each line's text to a clip. Same-origin files only.
      The service worker keeps the most-heard lines ready; every other clip is saved the first time it plays,
      or all at once with "Download all Booyo voice" in the parent corner.
      ===================================================================== */
