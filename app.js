@@ -982,7 +982,7 @@
     return out;
   }
   /* v3.6 public launch / v3.7.1–3.7.3 beta: version, feedback mailto (no network: the parent's own mail app sends it), legal links */
-  var APP_VERSION = '3.7.3';
+  var APP_VERSION = '3.8.0';
   var FEEDBACK_TO = 'masfique@gmail.com';
   var lastMailto = '';
   function feedbackHref(where) {
@@ -1018,13 +1018,13 @@
   /* v3.3 Parent corner: a short menu; each section opens its own page */
   var PPAGE = 'menu';
   var PPAGES = [
-    { id: 'calm', icon: '🧠', title: 'Focus & Calm', sub: function (S) { if (focusPresetOn(S)) return 'ADHD Focus on'; var on = []; if (S.calm) on.push('Calm'); if (S.schedule) on.push('Schedule'); if (S.breakTime) on.push('Breaks'); if (S.bigTargets) on.push('Big buttons'); if (S.contrast) on.push('Contrast'); if (S.captions) on.push('Captions'); if (S.kbd) on.push('Keyboard'); if (S.scan) on.push('Switch'); return on.length ? on.join(' · ') : 'All off'; } },
     { id: 'child', icon: '👶', title: 'Child', sub: function (S) { return ((S.childName || '').trim() || 'No name yet') + ' · ages ' + band().replace('-', '–'); } },
     { id: 'play', icon: '🎮', title: 'Play settings', sub: function (S) { return (S.guided !== false ? 'Guided mode' : 'Menu mode') + ' · ' + (S.limitMin ? S.limitMin + ' min a day' : 'no time limit') + ' · ' + ({ booyo: 'Booyo voice', softwarm: 'device soft + warm', soft: 'device soft', normal: 'device normal' }[S.voiceStyle || 'booyo'] || 'Booyo voice'); } },
     { id: 'voices', icon: '🎙️', title: 'Family Voices', sub: function (S) { return (S.fvOn ? 'On' : 'Off') + ' · ' + fvVoices.length + ' family voice' + (fvVoices.length === 1 ? '' : 's'); } },
     { id: 'stories', icon: '📚', title: 'My Stories', sub: function () { return SM.stories.length + ' saved stor' + (SM.stories.length === 1 ? 'y' : 'ies') + ' · songs'; } },
     { id: 'reports', icon: '📈', title: 'Reports', sub: function () { return progress.stars + ' stars · sessions · offline ideas'; } },
-    { id: 'help', icon: '💡', title: 'Help', sub: function () { return 'Feedback · setup tips · privacy'; } }
+    { id: 'help', icon: '💡', title: 'Help', sub: function () { return 'Feedback · setup tips · privacy'; } },
+    { id: 'calm', icon: '🧠', title: 'Focus & Calm', sub: function (S) { if (focusPresetOn(S)) return 'ADHD Focus on'; var on = []; if (S.calm) on.push('Calm'); if (S.schedule) on.push('Schedule'); if (S.breakTime) on.push('Breaks'); if (S.bigTargets) on.push('Big buttons'); if (S.contrast) on.push('Contrast'); if (S.captions) on.push('Captions'); if (S.kbd) on.push('Keyboard'); if (S.scan) on.push('Switch'); return on.length ? on.join(' · ') : 'All off'; } }
   ];
   function moreOpts(id) {
     var d = h('details', { class: 'more-opts', id: id || null }, h('summary', {}, 'More options'));
@@ -1231,7 +1231,7 @@
           h('span', { class: 'pm-ic', 'aria-hidden': 'true' }, '✉️'), h('span', { class: 'pm-t' }, h('b', {}, 'Send feedback'), h('small', {}, 'Opens your email app · nothing is sent automatically')), h('span', { class: 'pm-go', 'aria-hidden': 'true' }, '›'))]));
       show(h('main', { class: 'screen parent pmain', 'data-ppage': 'menu' }, head,
         S.setupDone ? null : h('div', { class: 'welcome' }, h('b', {}, 'Welcome! '), 'Open ', h('b', {}, '👶 Child'), ' to set your child\'s name and age, and ', h('b', {}, '🎮 Play settings'), ' for the daily time limit. Then tap ', h('b', {}, 'Start kid mode'), '. Next time the app opens straight into kid mode; come back here with the 🔒 button and the grown-up check.'),
-        a11yCard(), menu, foot), 'parent');
+        menu, a11yCard(), foot), 'parent');   /* v3.8.0: Focus & Calm is the last card, plain, above the footer */
       return;
     }
     var pg = PPAGES.filter(function (x) { return x.id === PPAGE; })[0];
@@ -2632,7 +2632,7 @@
 
   /* =====================================================================
      v3.5 BOOYO VOICE (natural): pre-recorded clips shipped with the app (voice/*.m4a, AAC mono), made offline with
-     Kokoro-82M (Apache-2.0), voice "af_aoede" (Sparkly Booyo: 1.1x, +2 semitones, light treble). voice/index.js maps each line's text to a clip. Same-origin files only.
+     Kokoro-82M (Apache-2.0), voice "af_heart" (Warm Momma, v3.8: 0.93x, natural pitch, no treble boost). voice/index.js maps each line's text to a clip. Same-origin files only.
      The service worker keeps the most-heard lines ready; every other clip is saved the first time it plays,
      or all at once with "Download all Booyo voice" in the parent corner.
      ===================================================================== */
@@ -3976,7 +3976,7 @@
     var fit = ms && lineDur ? (ms / 1000) / (lineDur * 0.92) : 0, rate = Math.max(0.85, Math.min(1.45, Math.max(base, fit)));
     var vol = Math.min(1, ((SG_VOL[settings.sgVol] || SG_VOL.soft) / SG_VOL.soft) * 0.75);
     fvStop(); try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
-    fvSpeak(bvParts(list, text), { po: { rate: rate, vol: vol, pitchy: st === 'silly' } });
+    fvSpeak(bvParts(list, text), { po: { rate: rate, vol: vol, pitchy: false } });   /* v3.8: natural pitch for every style (Silly Bounce is only a little faster) */
     return true;
   }
   function sgSay(text) {

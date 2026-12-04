@@ -1,9 +1,16 @@
-# Booyo (v3.7.3)
+# Booyo (v3.8.0)
 
 Booyo (say "BOO-yoh") is the app, and Booyo the owl is its guide.
 
 A small, offline, ad-free learning app for ages 2–6, built so a child who **can't read yet** can play on their own.
 It's meant for learning at home (vacations, homeschooling, a quiet half hour).
+
+## What's new in v3.8.0: Warm Momma, a calmer voice
+- Booyo's recorded voice is now **"Warm Momma"**: Kokoro-82M voice `af_heart`, speed 0.93, **natural pitch** (no pitch-up, no treble boost).
+  Every clip (about 767) was re-made and checked with speech recognition; weak ones were re-rendered.
+- Sing My Story / chants: **Silly Bounce** no longer raises the pitch of the recorded voice; it is only a little faster.
+- The **Focus & Calm / ADHD Focus** card moved from the top to the **bottom** of the Parent corner (above the footer) and is now plain: no special color, border or glow. It works exactly as before.
+- Service worker cache `booyo-v3.8.0`, voice cache `booyo-voice-3` (so phones fetch the new clips).
 
 ## What's new in v3.7.3: Focus & Calm, obvious on the Parent page
 - The **Focus & Calm** card now sits at the **top of the Parent corner**, with the heading

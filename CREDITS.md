@@ -5,7 +5,7 @@ The third-party parts below are used under their own licenses.
 
 ## Booyo voice (natural)
 The bundled voice clips in `voice/*.m4a` were generated offline with **Kokoro-82M v1.0** (int8 ONNX build via
-[kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx), MIT), voice **af_aoede** ("Sparkly Booyo", v3.7: speed 1.1, +2 semitones, +3 dB treble shelf; v3.6 used af_heart).
+[kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx), MIT), voice **af_heart** ("Warm Momma", v3.8: speed 0.93, natural pitch, no pitch shift or treble boost; v3.7 used af_aoede "Sparkly Booyo").
 
 - Model: [hexgrad/Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M). **License: Apache License 2.0** (model weights).
   Full license text: <https://www.apache.org/licenses/LICENSE-2.0> (plain text: <https://www.apache.org/licenses/LICENSE-2.0.txt>).
