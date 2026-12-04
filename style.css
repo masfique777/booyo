@@ -47,7 +47,8 @@ body.kidmode { user-select: none; -webkit-user-select: none; -webkit-touch-callo
 
 .play-btn { width: min(60vw, 260px); height: min(60vw, 260px); border-radius: 50%; border: 0; background: var(--green); color: #fff; font-size: min(28vw, 120px);
   box-shadow: 0 10px 0 #009624; padding-left: 12px; }
-.splash { justify-content: center; }
+.splash { justify-content: center; position: relative; }
+.splash .fb-pill { position: absolute; top: max(10px, env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); }
 
 /* quiz */
 .dots { display: flex; gap: 10px; }
@@ -675,6 +676,17 @@ body.a11y-big .skip-btn.st-keep { min-height: 84px; padding: 14px 34px; }
   .sm-choices { gap: 14px; }
   .sm-choices .choice, .sm-choice { min-height: clamp(140px, 23vh, 210px); padding: 10px 8px; }
 }
+/* v3.7.2: obvious Feedback pill on the home screen (opens the parent gate, then mailto) */
+.fb-pill { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 48px; padding: 8px clamp(10px, 2.6vw, 16px); border: 0; border-radius: 999px;
+  background: var(--sun, #ffc93c); color: #3d2b00; font-family: var(--font); font-size: clamp(15px, 3.8vw, 18px);
+  font-weight: 800; line-height: 1.2; box-shadow: 0 4px 0 rgba(0,90,92,.18); white-space: nowrap; z-index: 5; }
+.fb-pill:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,90,92,.18); }
+.gstart-bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.gstart-bar .gpath { min-width: 0; }
+body.a11y-contrast .fb-pill { background: #000; color: #fff; box-shadow: none; border: 3px solid #000; }
+body.a11y-big .fb-pill { min-height: 56px; font-size: 18px; padding: 10px 16px; }
+
 /* v3.6 public launch: Beta tag (parent + site pages only), feedback, legal footer */
 .beta-tag { display: inline-block; vertical-align: middle; margin-left: 8px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
   background: var(--sun, #ffc93c); color: #3d2b00; border-radius: 999px; padding: 2px 9px; line-height: 1.5; position: relative; top: -2px; }

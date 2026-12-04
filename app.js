@@ -268,6 +268,7 @@
       left,
       opts.back ? h('button', { class: 'kbtn home', 'aria-label': 'Home', onclick: function () { Sound.pop(); kidHome(); } }, '🏠') : null,
       h('div', { class: 'kidtitle', 'aria-hidden': 'true' }),
+      opts.feedback ? feedbackBtn('Home screen') : null,
       h('button', { class: 'kbtn speak', 'aria-label': 'Say it again', onclick: function () { if (repeatFn) repeatFn(); } }, '🔊'));
   }
 
@@ -313,7 +314,7 @@
       ? h('div', { class: 'tiles n' + tiles.length }, tiles)
       : h('div', { class: 'empty' }, h('div', { class: 'big-emoji' }, '🧸'), h('p', {}, 'Ask a grown-up to turn on some games.'));
     show(h('main', { class: 'screen kid home-screen' },
-      kidBar({ home: false }),
+      kidBar({ home: false, feedback: true }),
       h('h1', { class: 'hello' }, 'Hi ' + name() + '! 👋'),
       play, body), 'kidHome');
     repeatFn = function () { Speech.say(greet); };
@@ -375,6 +376,7 @@
     mode = 'kid'; zoomLock(true);
     var go = function () { Sound.resume(); fvUnlock(); kidHome(); };
     show(h('main', { class: 'screen kid splash' },
+      feedbackBtn('Home screen'),
       h('img', { class: 'brand-icon bounce', src: 'icons/icon-512.png', alt: 'Booyo', width: '512', height: '512' }),
       h('h1', { class: 'hello' }, 'Hi ' + name() + '!'),
       h('button', { class: 'play-btn', 'aria-label': 'Start', onclick: go }, '▶')), 'splash');
@@ -978,9 +980,10 @@
     for (var i = 0; i < 4; i++) out.push(list[(seed + i) % list.length]);
     return out;
   }
-  /* v3.6 public launch / v3.7.1 beta: version, feedback mailto (no network: the parent's own mail app sends it), legal links */
-  var APP_VERSION = '3.7.1';
+  /* v3.6 public launch / v3.7.1–3.7.2 beta: version, feedback mailto (no network: the parent's own mail app sends it), legal links */
+  var APP_VERSION = '3.7.2';
   var FEEDBACK_TO = 'masfique@gmail.com';
+  var lastMailto = '';
   function feedbackHref(where) {
     var body = 'Hi! A little feedback about Booyo:\n\n' +
       'Child\'s age:\n' +
@@ -990,6 +993,25 @@
       'Anything that didn\'t work (a bug):\n\n' +
       '(Booyo v' + APP_VERSION + ', sent from the ' + (where || 'Parent corner') + '. Please don\'t include your child\'s full name or photos.)';
     return 'mailto:' + FEEDBACK_TO + '?subject=' + encodeURIComponent('Booyo beta feedback') + '&body=' + encodeURIComponent(body);
+  }
+  function openFeedbackMail(where) {
+    lastMailto = feedbackHref(where);
+    /* a temporary <a> so the OS mail app opens; not left in the page, no network from Booyo */
+    var a = document.createElement('a');
+    a.href = lastMailto;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  function requestFeedback(where) {
+    if (Date.now() < gateCooldown) return;
+    openGate(function () { openFeedbackMail(where); });
+  }
+  function feedbackBtn(where) {
+    return h('button', { type: 'button', class: 'fb-pill', id: 'homeFeedback',
+      'aria-label': 'Feedback, for grown-ups', title: 'Send feedback (grown-ups)',
+      onclick: function () { requestFeedback(where || 'Home screen'); } }, '💬 Feedback');
   }
   function betaTag() { return h('span', { class: 'beta-tag', title: 'Booyo is new and still improving' }, 'Beta'); }
   /* v3.3 Parent corner: a short menu; each section opens its own page */
@@ -1563,8 +1585,9 @@
     if (isOverLimit()) return showBreak();
     var play = h('button', { class: 'play-btn', 'aria-label': 'Play', onclick: beginSession }, '▶');
     var main = h('main', { class: 'screen kid guided gstart' },
-      h('header', { class: 'kidbar gbar' }, lockBtn(), h('div', { class: 'gpath' },
-        h('span', { class: 'gbrand' }, h('img', { src: 'icons/icon-192.png', alt: '', width: '192', height: '192' }), h('span', {}, 'Booyo')))),
+      h('header', { class: 'kidbar gbar gstart-bar' }, lockBtn(), h('div', { class: 'gpath' },
+        h('span', { class: 'gbrand' }, h('img', { src: 'icons/icon-192.png', alt: '', width: '192', height: '192' }), h('span', {}, 'Booyo'))),
+        feedbackBtn('Home screen')),
       h('div', { class: 'gstart-stage' },
         owlEl('waving big'),
         h('h1', { class: 'hello' }, 'Hi ' + name() + '! 👋'),
@@ -4410,6 +4433,7 @@
                   allSaid: function (clear) { if (!TEST) return null; var a = (FV.allSaid || []).slice(); if (clear) FV.allSaid = []; return a; },
                   allTts: function (clear) { if (!TEST) return null; var a = (FV.allTts || []).slice(); if (clear) FV.allTts = []; return a; },
                   ttsLog: function () { return FV.log.filter(function (e) { return e.kind === 'tts'; }).map(function (e) { return e.text; }); },
+                  lastMailto: function () { return lastMailto; },
                   voiceProf: function () { var v = Speech.voice(); return { style: settings.voiceStyle, prof: voiceProf(), voice: v ? v.name : '', uri: settings.voiceURI }; },
                   guided: function () { return { active: G.active, idx: G.idx, len: G.list.length, list: G.list.map(function (t) { return t.type; }),
                     screen: app.getAttribute('data-screen'), sleeping: G.sleeping, idleN: Idle.n, expect: Idle.expect, hand: !!Hand.el, accum: Idle.accum,
