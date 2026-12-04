@@ -6,7 +6,7 @@
    The most-heard lines are saved at install; every other clip is saved the first time it plays, or all at once
    when a parent taps "Download all Booyo voice" (the page asks via postMessage; the page itself can't fetch: CSP connect-src 'none'). */
 // v3.7: Sparkly Booyo voice (af_aoede). v3.6 public launch: terms.html, credits.html and the share card are precached too.
-var CACHE = 'booyo-v3.7.0';
+var CACHE = 'booyo-v3.7.1';
 var VCACHE = 'booyo-voice-2';   // v3.7: new Sparkly Booyo voice, same clip names, so the clip cache is renamed
 var ASSETS = [
   './', './index.html', './app.js', './data.js', './style.css', './manifest.json', './privacy.html', './terms.html', './credits.html', './voice/index.js',

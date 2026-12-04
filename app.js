@@ -978,17 +978,18 @@
     for (var i = 0; i < 4; i++) out.push(list[(seed + i) % list.length]);
     return out;
   }
-  /* v3.6 public launch: version, feedback mailto (no network: the parent's own mail app sends it), legal links */
-  var APP_VERSION = '3.7.0';
+  /* v3.6 public launch / v3.7.1 beta: version, feedback mailto (no network: the parent's own mail app sends it), legal links */
+  var APP_VERSION = '3.7.1';
   var FEEDBACK_TO = 'masfique@gmail.com';
   function feedbackHref(where) {
     var body = 'Hi! A little feedback about Booyo:\n\n' +
+      'Child\'s age:\n' +
       'Device and browser (e.g. iPhone 13, Safari):\n' +
       'What my child or I liked:\n' +
       'What was confusing:\n' +
       'Anything that didn\'t work (a bug):\n\n' +
       '(Booyo v' + APP_VERSION + ', sent from the ' + (where || 'Parent corner') + '. Please don\'t include your child\'s full name or photos.)';
-    return 'mailto:' + FEEDBACK_TO + '?subject=' + encodeURIComponent('Booyo feedback (v' + APP_VERSION + ')') + '&body=' + encodeURIComponent(body);
+    return 'mailto:' + FEEDBACK_TO + '?subject=' + encodeURIComponent('Booyo beta feedback') + '&body=' + encodeURIComponent(body);
   }
   function betaTag() { return h('span', { class: 'beta-tag', title: 'Booyo is new and still improving' }, 'Beta'); }
   /* v3.3 Parent corner: a short menu; each section opens its own page */

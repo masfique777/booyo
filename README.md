@@ -1,9 +1,15 @@
-# Booyo (v3.7.0)
+# Booyo (v3.7.1)
 
 Booyo (say "BOO-yoh") is the app, and Booyo the owl is its guide.
 
 A small, offline, ad-free learning app for ages 2–6, built so a child who **can't read yet** can play on their own.
 It's meant for learning at home (vacations, homeschooling, a quiet half hour).
+
+## What's new in v3.7.1: beta feedback
+- **Send feedback** in the Parent corner (menu item, Help card, and footer) and on the privacy, terms and credits pages
+  opens the parent's own email app with the subject "Booyo beta feedback" and a short template (child's age, device,
+  what they liked, what was confusing, bugs). Still a `mailto:` only: no analytics, no third-party calls, nothing on kid screens.
+- Service worker cache `booyo-v3.7.1` (voice cache stays `booyo-voice-2`).
 
 ## What's new in v3.6: public launch polish
 - **Terms of use** (`terms.html`): plain-language terms in the same style as the privacy page (free and "as is", no warranty,
@@ -15,7 +21,7 @@ It's meant for learning at home (vacations, homeschooling, a quiet half hour).
 - **Footer** on the Parent corner, privacy, terms and credits pages: "© 2026 Masfique Mehedi. Booyo™" with Privacy · Terms · Credits ·
   Send feedback. A small **Beta** tag sits next to the Booyo name on grown-up screens and site pages (never on kid screens).
 - **Send feedback**: Parent corner menu item, Help card, footers and site pages open the parent's own email app with the subject
-  "Booyo feedback (v3.7.0)" and a short template (device, liked, confusing, bug). No network call; nothing in kid mode.
+  "Booyo beta feedback" and a short template (child's age, device, liked, confusing, bug). No network call; nothing in kid mode.
 - **Accessibility note** (privacy page + Help): the goal is WCAG 2.1 AA, known limits, and how to report problems.
   Pinch-zoom now works in the Parent corner and on site pages; kid mode still locks it so little fingers don't zoom by accident.
   Parent buttons are at least 48 px tall; site-page header titles now pass contrast.
@@ -25,7 +31,7 @@ It's meant for learning at home (vacations, homeschooling, a quiet half hour).
   The Cat in the Forest) next to the child's own stories, so a child can sing right away; **New story** still starts Make a Story.
   The chorus is now sung to the same tune each time it comes back (easier to remember and sing along). On small phones
   (360×640) the clap/mic/pause/stop buttons now always fit on screen, and the song picker no longer overflows on tablets.
-- Service worker cache `booyo-v3.7.0`; terms, credits and the share card are precached (work offline). The strict CSP is unchanged.
+- Service worker cache `booyo-v3.7.1`; terms, credits and the share card are precached (work offline). The strict CSP is unchanged.
 
 ## What's new in v3.5: the natural Booyo voice, interactive stories, final story & song
 - **🦉 Booyo voice (natural), the new default.** Booyo now ships with its own warm, natural recorded voice, so it sounds
@@ -303,7 +309,7 @@ only allow sound after a tap. To get back to the Parent corner, tap the small �
 
 ## Files
 - `index.html`: entry point
-- `app.js`: logic (v2 guided mode is in the "v2 GUIDED MODE" section, Family Voices in "v3 FAMILY VOICES", Make a Story and Calm & Accessible in the "v3.1" sections, Sing My Story in "v3.2 SING MY STORY", the bundled voice in "BV", interactive stories in `storyAct`); `sw.js`: offline cache (`booyo-v3.7.0`, plus `booyo-voice-2` for the voice clips); `voice/`: the bundled Booyo voice (`index.js` text→clip map + `.m4a` clips, generated offline with Kokoro-82M, see `CREDITS.md`); `privacy.html`: privacy page; `terms.html`: terms of use; `credits.html`: credits; `LICENSE`: all rights reserved; `data.js`: letters, stories, ideas (easy to edit); `style.css`: styles
+- `app.js`: logic (v2 guided mode is in the "v2 GUIDED MODE" section, Family Voices in "v3 FAMILY VOICES", Make a Story and Calm & Accessible in the "v3.1" sections, Sing My Story in "v3.2 SING MY STORY", the bundled voice in "BV", interactive stories in `storyAct`); `sw.js`: offline cache (`booyo-v3.7.1`, plus `booyo-voice-2` for the voice clips); `voice/`: the bundled Booyo voice (`index.js` text→clip map + `.m4a` clips, generated offline with Kokoro-82M, see `CREDITS.md`); `privacy.html`: privacy page; `terms.html`: terms of use; `credits.html`: credits; `LICENSE`: all rights reserved; `data.js`: letters, stories, ideas (easy to edit); `style.css`: styles
 
 All data stays in this browser: localStorage (keys `tl_settings`, `tl_progress`, `tl_usage`, `tl_sessions`, `tl_voices`, `tl_sm_trimmed`) and, for Family Voices recordings and saved stories, IndexedDB (`booyo-voices`, stores `clips` and `stories`; a story's song is saved in its `song` field). There are no accounts
 and no network calls (a Content-Security-Policy blocks outside connections). No AI or cloud services are used. Note that some
