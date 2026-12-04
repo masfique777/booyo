@@ -1,9 +1,20 @@
-# Booyo (v3.7.2)
+# Booyo (v3.7.3)
 
 Booyo (say "BOO-yoh") is the app, and Booyo the owl is its guide.
 
 A small, offline, ad-free learning app for ages 2–6, built so a child who **can't read yet** can play on their own.
 It's meant for learning at home (vacations, homeschooling, a quiet half hour).
+
+## What's new in v3.7.3: Focus & Calm, obvious on the Parent page
+- The **Focus & Calm** card now sits at the **top of the Parent corner**, with the heading
+  "🧠 Focus & Calm — great for ADHD, autism, and sensitive kids".
+- A big one-tap **ADHD Focus** button turns on Calm mode, the First / Next / Then picture schedule,
+  longer waits, and short movement breaks. Tap again to turn those four back off. Everything is still
+  off until a parent turns it on. Booyo is a learning game, not a therapy or medical tool.
+- When movement breaks are on, a simple **4-minute visual timer** appears during a guided session, and
+  Booyo pauses for a short wiggle break (on-screen "Jump like a frog!" plus the usual "time for a break"
+  voice). No new voice clips.
+- Service worker cache `booyo-v3.7.3` (voice cache stays `booyo-voice-2`).
 
 ## What's new in v3.7.2: obvious Feedback on the home screen
 - A **💬 Feedback** pill sits in the top corner of the main home screen (the guided start screen and the kid menu home).
@@ -316,7 +327,7 @@ only allow sound after a tap. To get back to the Parent corner, tap the small �
 
 ## Files
 - `index.html`: entry point
-- `app.js`: logic (v2 guided mode is in the "v2 GUIDED MODE" section, Family Voices in "v3 FAMILY VOICES", Make a Story and Calm & Accessible in the "v3.1" sections, Sing My Story in "v3.2 SING MY STORY", the bundled voice in "BV", interactive stories in `storyAct`); `sw.js`: offline cache (`booyo-v3.7.2`, plus `booyo-voice-2` for the voice clips); `voice/`: the bundled Booyo voice (`index.js` text→clip map + `.m4a` clips, generated offline with Kokoro-82M, see `CREDITS.md`); `privacy.html`: privacy page; `terms.html`: terms of use; `credits.html`: credits; `LICENSE`: all rights reserved; `data.js`: letters, stories, ideas (easy to edit); `style.css`: styles
+- `app.js`: logic (v2 guided mode is in the "v2 GUIDED MODE" section, Family Voices in "v3 FAMILY VOICES", Make a Story and Calm & Accessible in the "v3.1" sections, Sing My Story in "v3.2 SING MY STORY", the bundled voice in "BV", interactive stories in `storyAct`); `sw.js`: offline cache (`booyo-v3.7.3`, plus `booyo-voice-2` for the voice clips); `voice/`: the bundled Booyo voice (`index.js` text→clip map + `.m4a` clips, generated offline with Kokoro-82M, see `CREDITS.md`); `privacy.html`: privacy page; `terms.html`: terms of use; `credits.html`: credits; `LICENSE`: all rights reserved; `data.js`: letters, stories, ideas (easy to edit); `style.css`: styles
 
 All data stays in this browser: localStorage (keys `tl_settings`, `tl_progress`, `tl_usage`, `tl_sessions`, `tl_voices`, `tl_sm_trimmed`) and, for Family Voices recordings and saved stories, IndexedDB (`booyo-voices`, stores `clips` and `stories`; a story's song is saved in its `song` field). There are no accounts
 and no network calls (a Content-Security-Policy blocks outside connections). No AI or cloud services are used. Note that some

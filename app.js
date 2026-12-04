@@ -44,7 +44,7 @@
     fvOn: false, fvActive: 'mix', fvLessons: true,   // v3 Family Voices: off by default
     smGuided: true, smSayIt: true,                    // v3.1 Story Maker
     sgSingAlong: true, sgLyrics: true, sgVol: 'soft', // v3.2 Sing My Story
-    calm: false, schedule: false, extraTime: 'normal', bigTargets: false, tapMode: 'tap',   // v3.1 Calm & Accessible: all off
+    calm: false, schedule: false, extraTime: 'normal', breakTime: false, bigTargets: false, tapMode: 'tap',   // v3.1 Calm & Accessible: all off
     contrast: false, captions: false, kbd: false, scan: false, scanSpeed: 1.5
   };
   var settings = Object.assign({}, DEFAULT_SETTINGS, store.get('tl_settings', {}));
@@ -847,6 +847,7 @@
   function isOverLimit() { ensureUsageToday(); return usage.seconds >= limitSeconds(); }
   function showBreak() {
     onBreak = true;
+    stopFocusTimer();
     if (G.active) endRec('time');
     G.sleeping = false;
     var msg = TX('s_brk');
@@ -980,8 +981,8 @@
     for (var i = 0; i < 4; i++) out.push(list[(seed + i) % list.length]);
     return out;
   }
-  /* v3.6 public launch / v3.7.1–3.7.2 beta: version, feedback mailto (no network: the parent's own mail app sends it), legal links */
-  var APP_VERSION = '3.7.2';
+  /* v3.6 public launch / v3.7.1–3.7.3 beta: version, feedback mailto (no network: the parent's own mail app sends it), legal links */
+  var APP_VERSION = '3.7.3';
   var FEEDBACK_TO = 'masfique@gmail.com';
   var lastMailto = '';
   function feedbackHref(where) {
@@ -1017,11 +1018,11 @@
   /* v3.3 Parent corner: a short menu; each section opens its own page */
   var PPAGE = 'menu';
   var PPAGES = [
+    { id: 'calm', icon: '🧠', title: 'Focus & Calm', sub: function (S) { if (focusPresetOn(S)) return 'ADHD Focus on'; var on = []; if (S.calm) on.push('Calm'); if (S.schedule) on.push('Schedule'); if (S.breakTime) on.push('Breaks'); if (S.bigTargets) on.push('Big buttons'); if (S.contrast) on.push('Contrast'); if (S.captions) on.push('Captions'); if (S.kbd) on.push('Keyboard'); if (S.scan) on.push('Switch'); return on.length ? on.join(' · ') : 'All off'; } },
     { id: 'child', icon: '👶', title: 'Child', sub: function (S) { return ((S.childName || '').trim() || 'No name yet') + ' · ages ' + band().replace('-', '–'); } },
     { id: 'play', icon: '🎮', title: 'Play settings', sub: function (S) { return (S.guided !== false ? 'Guided mode' : 'Menu mode') + ' · ' + (S.limitMin ? S.limitMin + ' min a day' : 'no time limit') + ' · ' + ({ booyo: 'Booyo voice', softwarm: 'device soft + warm', soft: 'device soft', normal: 'device normal' }[S.voiceStyle || 'booyo'] || 'Booyo voice'); } },
     { id: 'voices', icon: '🎙️', title: 'Family Voices', sub: function (S) { return (S.fvOn ? 'On' : 'Off') + ' · ' + fvVoices.length + ' family voice' + (fvVoices.length === 1 ? '' : 's'); } },
     { id: 'stories', icon: '📚', title: 'My Stories', sub: function () { return SM.stories.length + ' saved stor' + (SM.stories.length === 1 ? 'y' : 'ies') + ' · songs'; } },
-    { id: 'calm', icon: '🌙', title: 'Calm & Accessible', sub: function (S) { var on = []; if (S.calm) on.push('Calm'); if (S.schedule) on.push('Schedule'); if (S.bigTargets) on.push('Big buttons'); if (S.contrast) on.push('Contrast'); if (S.captions) on.push('Captions'); if (S.kbd) on.push('Keyboard'); if (S.scan) on.push('Switch'); return on.length ? on.join(' · ') : 'All off'; } },
     { id: 'reports', icon: '📈', title: 'Reports', sub: function () { return progress.stars + ' stars · sessions · offline ideas'; } },
     { id: 'help', icon: '💡', title: 'Help', sub: function () { return 'Feedback · setup tips · privacy'; } }
   ];
@@ -1180,7 +1181,7 @@
         h('p', { class: 'hint' }, 'Booyo is new (beta). Tell us what your child loved, what was confusing, or anything that didn\'t work. It opens your own email app with a short form; nothing is sent until you press send.'),
         h('div', { class: 'btn-row' }, h('a', { class: 'pbtn fb-btn', id: 'fbHelp', href: feedbackHref('Parent corner → Help') }, '✉️ Send feedback')),
         h('h3', {}, '♿ Accessibility'),
-        h('p', { class: 'hint', id: 'a11yNote' }, 'Our goal is WCAG 2.1 level AA. Calm mode, big buttons, high contrast, captions, keyboard and switch play are in 🌙 Calm & Accessible. If anything is hard to use for your child or for you, please send feedback and tell us the device.'),
+        h('p', { class: 'hint', id: 'a11yNote' }, 'Our goal is WCAG 2.1 level AA. Calm mode, big buttons, high contrast, captions, keyboard and switch play are in 🧠 Focus & Calm. If anything is hard to use for your child or for you, please send feedback and tell us the device.'),
         h('p', { class: 'legal-p' }, h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener', id: 'helpPrivacy', class: 'plink' }, '📄 Privacy'), ' · ',
           h('a', { href: 'terms.html', target: '_blank', rel: 'noopener', id: 'helpTerms', class: 'plink' }, '📜 Terms of use'), ' · ',
           h('a', { href: 'credits.html', target: '_blank', rel: 'noopener', id: 'helpCredits', class: 'plink' }, '🙏 Credits')));
@@ -1230,7 +1231,7 @@
           h('span', { class: 'pm-ic', 'aria-hidden': 'true' }, '✉️'), h('span', { class: 'pm-t' }, h('b', {}, 'Send feedback'), h('small', {}, 'Opens your email app · nothing is sent automatically')), h('span', { class: 'pm-go', 'aria-hidden': 'true' }, '›'))]));
       show(h('main', { class: 'screen parent pmain', 'data-ppage': 'menu' }, head,
         S.setupDone ? null : h('div', { class: 'welcome' }, h('b', {}, 'Welcome! '), 'Open ', h('b', {}, '👶 Child'), ' to set your child\'s name and age, and ', h('b', {}, '🎮 Play settings'), ' for the daily time limit. Then tap ', h('b', {}, 'Start kid mode'), '. Next time the app opens straight into kid mode; come back here with the 🔒 button and the grown-up check.'),
-        menu, foot), 'parent');
+        a11yCard(), menu, foot), 'parent');
       return;
     }
     var pg = PPAGES.filter(function (x) { return x.id === PPAGE; })[0];
@@ -1567,7 +1568,7 @@
   }
   function gScreen(cls, content, screen, owlCls) {
     var main = h('main', { class: 'screen kid guided ' + cls },
-      gBar(), scheduleEl(G.list, G.idx),
+      gBar(), focusTimerEl(), scheduleEl(G.list, G.idx),
       h('div', { class: 'gstage' }, h('div', { class: 'gside' }, owlEl(owlCls)), h('div', { class: 'gmain' }, content)));
     show(main, screen);
     if (noVoice()) document.body.classList.add('novoice'); else document.body.classList.remove('novoice');
@@ -1606,7 +1607,7 @@
     }
     ensureUsageToday();
     if (isOverLimit()) return showBreak();
-    G.list = buildPlaylist(); G.idx = 0; G.sleeping = false; G.streak = {}; G.struggle = {}; G.wrapUp = false;
+    G.list = buildPlaylist(); G.idx = 0; G.sleeping = false; G.streak = {}; G.struggle = {}; G.wrapUp = false; G.afterBreak = false; G.breaking = false;
     G.rec = { id: Date.now().toString(36) + rand(1000), start: new Date().toISOString(), end: null, endedBy: '', band: band(),
       planned: G.list.map(function (t) { return t.type; }), items: [], stars: 0, sleeps: 0, activeSec: 0, changes: [] };
     Idle.accum = 0;
@@ -1616,6 +1617,7 @@
       return;
     }
     G.active = true; saveSessions();
+    startFocusTimer();
     gScreen('ghello', [h('h1', { class: 'hello' }, 'Hi ' + name() + '! 👋'), h('div', { class: 'announce-pic' }, '🦉')], 'ghello', 'waving');
     G.repeat = null;
     talk(TX('s_hi'), '👋', function () { later(nextItem, T.beat); });
@@ -1626,6 +1628,8 @@
     if (G.idx >= G.list.length) return sessionDone('done');
     var left = limitSeconds() - usage.seconds;
     if (G.idx > 0 && (G.wrapUp || (isFinite(left) && left < 45))) return sessionDone('time');
+    if (shouldMoveBreak()) return showMoveBreak(function () { nextItem(); });
+    G.afterBreak = false;
     var it = G.list[G.idx];
     G.rec.items.push({ type: it.type, title: itemTitle(it), icon: GTYPES[it.type].icon, questions: 0, firstTry: 0, wrongTaps: 0,
       helped: [], idleReprompts: 0, skipped: '', demo: false, start: new Date().toISOString() });
@@ -2047,7 +2051,7 @@
     window.print();
     setTimeout(undo, 1500);
   }
-  function stopGuided(reason) { if (G.active) endRec(reason || 'switched'); G.sleeping = false; idleStop(); Hand.hide(); }
+  function stopGuided(reason) { if (G.active) endRec(reason || 'switched'); G.sleeping = false; G.breaking = false; idleStop(); Hand.hide(); stopFocusTimer(); }
 
 
   function kidStart() { if (settings.guided !== false) guidedStart(); else kidHome(); }
@@ -4239,6 +4243,7 @@
     b.toggle('a11y-big', !!settings.bigTargets); b.toggle('a11y-contrast', !!settings.contrast);
     b.toggle('a11y-captions', !!settings.captions); b.toggle('a11y-kbd', !!settings.kbd || !!settings.scan); b.toggle('a11y-scan', !!settings.scan);
     b.toggle('a11y-hold', settings.tapMode === 'hold');
+    b.toggle('a11y-focus', focusPresetOn(settings));
     if (!settings.captions && Cap.el) Cap.el.classList.remove('show');
     scanSync();
   }
@@ -4336,20 +4341,106 @@
   }
   function scanSync() { clearInterval(Scan.t); if (settings.scan) Scan.t = setInterval(scanTick, scanMs()); else scanMark(null); }
 
+  function focusPresetOn(S) {
+    S = S || settings;
+    return !!S.calm && !!S.schedule && S.extraTime === 'longer' && !!S.breakTime;
+  }
+  function setFocusPreset(on) {
+    if (on) { settings.calm = true; settings.schedule = true; settings.extraTime = 'longer'; settings.breakTime = true; }
+    else { settings.calm = false; settings.schedule = false; settings.extraTime = 'normal'; settings.breakTime = false; }
+    saveSettings(); applyA11y(); toast('Saved ✓'); renderParent();
+  }
+  function syncFocusBtn() {
+    var btn = document.getElementById('adhdFocus'), on = focusPresetOn(settings);
+    if (!btn) return;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.textContent = on ? '🧠 ADHD Focus is on' : '🧠 ADHD Focus';
+  }
+
+  /* v3.7.3: 4-minute visual timer + short movement break when breakTime / ADHD Focus is on */
+  var FocusT = { t: 0, left: 0, dur: 240, expired: false, started: 0 };
+  function focusDurSec() { return (TEST && QS.tlbreak) ? Math.max(1, Number(QS.tlbreak)) : 240; }
+  function stopFocusTimer() {
+    clearInterval(FocusT.t); FocusT.t = 0;
+    var el = document.getElementById('focusTimer'); if (el && el.parentNode) el.parentNode.removeChild(el);
+  }
+  function startFocusTimer() {
+    stopFocusTimer();
+    FocusT.expired = false;
+    if (!settings.breakTime) return;
+    FocusT.dur = focusDurSec();
+    FocusT.left = FocusT.dur;
+    FocusT.started = Date.now();
+    FocusT.t = setInterval(tickFocusTimer, 200);
+  }
+  function tickFocusTimer() {
+    if (!settings.breakTime || !G.active) { stopFocusTimer(); return; }
+    FocusT.left = Math.max(0, FocusT.dur - (Date.now() - FocusT.started) / 1000);
+    if (FocusT.left <= 0) { FocusT.expired = true; FocusT.left = 0; clearInterval(FocusT.t); FocusT.t = 0; }
+    refreshFocusTimer();
+  }
+  function focusTimerEl() {
+    if (!settings.breakTime || !G.active) return null;
+    var sec = Math.max(0, Math.ceil(FocusT.left));
+    var label = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    var pct = FocusT.dur ? Math.max(0, Math.min(100, (FocusT.left / FocusT.dur) * 100)) : 0;
+    return h('div', { class: 'focus-timer', id: 'focusTimer', role: 'timer', 'aria-label': 'Time until a movement break, ' + label },
+      h('span', { class: 'focus-timer-label' }, '⏳ ' + label),
+      h('span', { class: 'focus-timer-bar', 'aria-hidden': 'true' }, h('span', { class: 'focus-timer-fill', style: { width: pct + '%' } })));
+  }
+  function refreshFocusTimer() {
+    var old = document.getElementById('focusTimer'); if (!old) return;
+    var neu = focusTimerEl();
+    if (!neu) { old.parentNode.removeChild(old); return; }
+    old.replaceWith(neu);
+  }
+  function shouldMoveBreak() {
+    if (!settings.breakTime || G.afterBreak) return false;
+    if (G.idx <= 0 || G.idx >= G.list.length) return false;
+    return !!FocusT.expired || (G.idx % 2 === 0);
+  }
+  function showMoveBreak(done) {
+    G.breaking = true;
+    idleStop(); Hand.hide(); G.repeat = null;
+    var goBtn = h('button', { class: 'play-btn move-go', id: 'moveBreakGo', 'aria-label': 'Keep playing', onclick: go }, '▶');
+    gScreen('gmove', [
+      h('h1', { class: 'hello' }, 'Time for a break!'),
+      h('div', { class: 'move-prompt' }, h('span', { class: 'move-ic', 'aria-hidden': 'true' }, '🐸'), h('b', {}, 'Jump like a frog!')),
+      h('div', { class: 'break-ideas' }, D.breakIdeas.map(function (b) { return h('div', { class: 'break-idea' }, h('span', {}, b.e), h('small', {}, b.t)); })),
+      goBtn
+    ], 'gmove', 'happy');
+    var went = false;
+    function go() {
+      if (went || !G.active) return;
+      went = true; G.breaking = false; G.afterBreak = true; FocusT.expired = false;
+      startFocusTimer();
+      done();
+    }
+    var msg = TX('s_break');
+    G.repeat = function () { talk(msg, '🐸'); };
+    talk(msg, '🐸', function () { later(go, (settings.extraTime === 'longer' ? 10000 : 7000) * K); });
+    later(function () { Hand.at(goBtn, { glow: false }); }, 400);
+  }
+
   function a11yCard() {
-    var S = settings, c = card('🌙 Calm & Accessible', 'wide a11y-card');
+    var S = settings, on = focusPresetOn(S);
+    var c = card('🧠 Focus & Calm — great for ADHD, autism, and sensitive kids', 'wide a11y-card');
     c.id = 'a11yCard';
     function tog(id, key, label, hint) {
       var cb = h('input', { type: 'checkbox', id: id }); cb.checked = !!S[key];
-      cb.addEventListener('change', function () { S[key] = cb.checked; saveSettings(); applyA11y(); toast('Saved ✓'); });
+      cb.addEventListener('change', function () { S[key] = cb.checked; saveSettings(); applyA11y(); syncFocusBtn(); toast('Saved ✓'); });
       return h('div', { class: 'a11y-opt' }, h('label', { class: 'toggle' }, cb, h('span', { class: 'toggle-ui' }), h('span', {}, label)), hint ? h('p', { class: 'hint' }, hint) : null);
     }
     function sel(id, key, label, opts, hint) {
       var s = h('select', { id: id });
       opts.forEach(function (o) { var op = h('option', { value: o[0] }, o[1]); if (String(S[key]) === String(o[0])) op.selected = true; s.appendChild(op); });
-      s.addEventListener('change', function () { S[key] = typeof opts[0][0] === 'number' ? Number(s.value) : s.value; saveSettings(); applyA11y(); toast('Saved ✓'); });
+      s.addEventListener('change', function () { S[key] = typeof opts[0][0] === 'number' ? Number(s.value) : s.value; saveSettings(); applyA11y(); syncFocusBtn(); toast('Saved ✓'); });
       return h('div', { class: 'a11y-opt' }, h('label', { class: 'field' }, h('span', {}, label), s), hint ? h('p', { class: 'hint' }, hint) : null);
     }
+    c.appendChild(h('button', { type: 'button', class: 'focus-btn' + (on ? ' on' : ''), id: 'adhdFocus', 'aria-pressed': String(on),
+      onclick: function () { setFocusPreset(!focusPresetOn(settings)); } }, on ? '🧠 ADHD Focus is on' : '🧠 ADHD Focus'));
+    c.appendChild(h('p', { class: 'hint focus-explain', id: 'focusExplain' }, 'Turns on Calm mode, a First / Next / Then picture schedule, longer waits, and short movement breaks.'));
     c.appendChild(h('p', { class: 'hint' }, 'Everything here is off unless you turn it on. These settings change how Booyo looks, sounds and waits, so more children can play comfortably.'));
     c.appendChild(h('div', { class: 'a11y-grid' },
       tog('a11yCalm', 'calm', '🌙 Calm mode', 'Softer sounds, no confetti or sudden animations, and slower speech. Helpful for kids who like calm, predictable play, including many autistic kids.' +
@@ -4357,6 +4448,7 @@
       tog('a11ySchedule', 'schedule', '🗓️ Picture schedule', 'Shows "First / Next / Then" pictures at the top of guided sessions, so your child can see what is coming next.'),
       sel('a11yExtra', 'extraTime', '⏳ Extra time', [['normal', 'Normal'], ['longer', 'Longer waits'], ['off', 'No reminders']],
         'Normal: Booyo repeats the question after about 8 seconds. Longer waits: about 20 seconds, and the sleepy pause comes much later. No reminders: Booyo waits quietly and never moves on or falls asleep by himself. The daily time limit still ends the session as usual.'),
+      tog('a11yBreak', 'breakTime', '🤸 Movement breaks', 'A simple 4-minute timer during play, then a short pause to wiggle — like jumping like a frog. Booyo uses its usual "time for a break" words; the session keeps going afterwards.'),
       tog('a11yBig', 'bigTargets', '👆 Bigger buttons', 'Larger pictures with more space between them.'),
       sel('a11yTap', 'tapMode', '👉 How a tap counts', [['tap', 'Normal tap'], ['touchdown', 'Forgiving touch'], ['hold', 'Press and hold']],
         'Forgiving touch: counts as soon as a finger touches, even if it slides. Press and hold: about half a second (a ring shows), which avoids accidental taps.'),
@@ -4402,7 +4494,7 @@
                   sgRender: function (style, id, withB64) { var r = (id && smGet(id)) || { id: 'sample', title: 'Biscuit on the Moon', author: '', picks: { who: 'biscuit', where: 'moon', what: 'treasure', end: 'dance' } };
                     return sgRender(r, style, { vol: SG_VOL.medium, family: false }).then(function (x) { var o = { peak: x.peak, rms: x.rms, clipped: x.clipped, dur: x.dur, nodes: x.nodes, size: x.blob.size };
                       return withB64 ? fvB64(x.blob).then(function (b) { o.b64 = b; return o; }) : o; }); },
-                  a11y: function () { return { calm: !!settings.calm, reduced: calmish(), body: document.body.className, caption: Cap.el && Cap.el.classList.contains('show') ? Cap.el.textContent : '', scan: Scan.cur ? (Scan.cur.getAttribute('aria-label') || Scan.cur.textContent) : '', idleMs: idleMs(), longIdleMs: longIdleMs(), rate: speechRate() }; },
+                  a11y: function () { return { calm: !!settings.calm, reduced: calmish(), body: document.body.className, caption: Cap.el && Cap.el.classList.contains('show') ? Cap.el.textContent : '', scan: Scan.cur ? (Scan.cur.getAttribute('aria-label') || Scan.cur.textContent) : '', idleMs: idleMs(), longIdleMs: longIdleMs(), rate: speechRate(), breakTime: !!settings.breakTime, schedule: !!settings.schedule, extraTime: settings.extraTime, focus: focusPresetOn(settings), timer: (settings.breakTime && G.active) ? Math.max(0, FocusT.left) : null, breaking: !!G.breaking }; },
                   story: function (i, p) { readStory(D.stories[i], p || 0); }, letter: function (i) { letterCard(i); },
                   fv: function () { var n = 0; fvVoices.forEach(function (v) { n += fvVoiceClips(v).length; });
                     return { on: !!settings.fvOn, active: settings.fvActive, lessons: settings.fvLessons !== false, ready: FV.ready, err: FV.err, clips: n, mime: Rec.mime(),
@@ -4424,6 +4516,8 @@
                       return { text: t, missing: p.filter(function (x) { return !x.clip && /[\p{L}\p{N}]/u.test(x.text); }).map(function (x) { return x.text; }) }; });
                     if (keep) FV.clips.vtest = keep; else fvTestFake(null); if (!had && keep === undefined) fvTestFake(null); return out; },
                   ppage: function (pg) { if (mode !== 'parent') parentMode(); renderParent(pg); return PPAGE; },
+                  focusExpire: function () { if (!TEST) return; FocusT.expired = true; FocusT.left = 0; refreshFocusTimer(); },
+                  showMoveBreak: function () { if (!TEST) return; showMoveBreak(function () {}); },
                   sayAll: function () { if (!TEST) return null; var DOM = lnDomains(), out = [];   /* every D.say template rendered with 2 sample values per variable */
                     Object.keys(D.say).forEach(function (k) { lnVariants(k).forEach(function (src, vi) { [0, 1].forEach(function (pick) {
                       var vars = { v: vi, n: 3 + pick, a: 2, b: 3, ans: 5 };
