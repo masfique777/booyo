@@ -669,6 +669,10 @@ body.a11y-big .skip-btn.st-keep { min-height: 84px; padding: 14px 34px; }
 
 /* ---------- v3.5 Booyo voice download ---------- */
 .bv-dl { margin: 10px 0 4px; padding: 12px; border-radius: 16px; background: #f1f8e9; }
+/* v3.8.1: Download all on the Parent corner welcome screen — a normal card, not a warning */
+.pmain .bv-home { margin: 0 auto 16px; max-width: 1000px; }
+.pmain .bv-home .bv-track { height: 10px; border-radius: 8px; background: #eceff1; overflow: hidden; }
+.pmain .bv-home .bv-bar { height: 100%; width: 0; background: #5e35b1; border-radius: 8px; transition: width .3s; }
 .bv-track { height: 14px; border-radius: 8px; background: #dcedc8; overflow: hidden; }
 .bv-bar { height: 100%; width: 0; background: #2e7d32; border-radius: 8px; transition: width .3s; }
 /* v3.5: phone portrait – all four Make a Story / Sing My Story picks fit on one screen */

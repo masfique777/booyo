@@ -4,9 +4,9 @@
    Bump CACHE when you change the app so devices pick up the new files.
    v3.5 Booyo voice: clips live in voice/<hash>.m4a (content-hashed, so they never go stale) in their own cache.
    The most-heard lines are saved at install; every other clip is saved the first time it plays, or all at once
-   when a parent taps "Download all Booyo voice" (the page asks via postMessage; the page itself can't fetch: CSP connect-src 'none'). */
+   when a parent taps "Download Booyo's voice for offline" (the page asks via postMessage; the page itself can't fetch: CSP connect-src 'none'). */
 // v3.8: Warm Momma voice (af_heart, natural pitch). v3.6 public launch: terms.html, credits.html and the share card are precached too.
-var CACHE = 'booyo-v3.8.0';
+var CACHE = 'booyo-v3.8.1';
 var VCACHE = 'booyo-voice-3';   // v3.8: Warm Momma voice, same clip names, so the clip cache is renamed again
 var ASSETS = [
   './', './index.html', './app.js', './data.js', './style.css', './manifest.json', './privacy.html', './terms.html', './credits.html', './voice/index.js',

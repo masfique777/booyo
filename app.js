@@ -982,7 +982,7 @@
     return out;
   }
   /* v3.6 public launch / v3.7.1–3.7.3 beta: version, feedback mailto (no network: the parent's own mail app sends it), legal links */
-  var APP_VERSION = '3.8.0';
+  var APP_VERSION = '3.8.1';
   var FEEDBACK_TO = 'masfique@gmail.com';
   var lastMailto = '';
   function feedbackHref(where) {
@@ -1231,7 +1231,8 @@
           h('span', { class: 'pm-ic', 'aria-hidden': 'true' }, '✉️'), h('span', { class: 'pm-t' }, h('b', {}, 'Send feedback'), h('small', {}, 'Opens your email app · nothing is sent automatically')), h('span', { class: 'pm-go', 'aria-hidden': 'true' }, '›'))]));
       show(h('main', { class: 'screen parent pmain', 'data-ppage': 'menu' }, head,
         S.setupDone ? null : h('div', { class: 'welcome' }, h('b', {}, 'Welcome! '), 'Open ', h('b', {}, '👶 Child'), ' to set your child\'s name and age, and ', h('b', {}, '🎮 Play settings'), ' for the daily time limit. Then tap ', h('b', {}, 'Start kid mode'), '. Next time the app opens straight into kid mode; come back here with the 🔒 button and the grown-up check.'),
-        menu, a11yCard(), foot), 'parent');   /* v3.8.0: Focus & Calm is the last card, plain, above the footer */
+        bvHomeCard(), menu, a11yCard(), foot), 'parent');   /* v3.8.1: Download all voice at the top; Focus & Calm stays last, plain */
+      if (bvReady()) setTimeout(bvStatus, 30);
       return;
     }
     var pg = PPAGES.filter(function (x) { return x.id === PPAGE; })[0];
@@ -2634,7 +2635,7 @@
      v3.5 BOOYO VOICE (natural): pre-recorded clips shipped with the app (voice/*.m4a, AAC mono), made offline with
      Kokoro-82M (Apache-2.0), voice "af_heart" (Warm Momma, v3.8: 0.93x, natural pitch, no treble boost). voice/index.js maps each line's text to a clip. Same-origin files only.
      The service worker keeps the most-heard lines ready; every other clip is saved the first time it plays,
-     or all at once with "Download all Booyo voice" in the parent corner.
+     or all at once with "Download Booyo's voice for offline" at the top of the Parent corner (and the same control in Play settings).
      ===================================================================== */
   var BV = { idx: window.TL_VOICE || null, map: null, ph: null, pk: '', recs: {}, voice: { id: 'booyo', label: 'Booyo', icon: '🦉', bv: true },
     dl: { cached: -1, total: 0, busy: false, done: 0, failed: 0, err: '' } };
@@ -2675,16 +2676,29 @@
   function bvAll() { return bvReady() ? Object.keys(BV.idx.d) : []; }
   function bvSW() { return navigator.serviceWorker && navigator.serviceWorker.controller; }
   function bvPaint() {
-    var d = BV.dl, bar = document.getElementById('bvBar'), st = document.getElementById('bvStat'), btn = document.getElementById('bvDl');
-    var tot = d.total || bvAll().length, have = d.busy ? d.done : d.cached;
-    if (bar) { var pct = tot && have >= 0 ? Math.round(have / tot * 100) : 0; bar.style.width = pct + '%'; bar.parentNode.setAttribute('aria-valuenow', String(pct)); }
-    if (st) st.textContent = !bvSW() ? (location.protocol === 'file:' ? 'Opened from a file: the voice files are already on this device.' : 'Saving for offline needs the app opened from https://booyo.app (or the installed app).')
-      : d.err ? 'Download stopped: ' + d.err + '. Check the internet connection and try again.'
-      : d.busy ? 'Downloading… ' + d.done + ' of ' + tot + ' clips'
-      : d.cached < 0 ? 'Checking…'
-      : d.cached >= tot ? '✅ All ' + tot + ' Booyo voice clips are saved: the natural voice works offline.'
-      : d.cached + ' of ' + tot + ' clips saved (the most-heard lines are always saved; the rest are saved when first heard).' + (d.failed ? ' ' + d.failed + ' could not be downloaded.' : '');
-    if (btn) { btn.disabled = !bvSW() || d.busy || (d.cached >= tot && tot > 0); btn.textContent = d.busy ? '⏳ Downloading…' : d.cached >= tot && tot > 0 ? '✅ Downloaded' : '⬇ Download all Booyo voice for offline use (' + fmtBytes((BV.idx && BV.idx.bytes) || 0) + ')'; }
+    var d = BV.dl, tot = d.total || bvAll().length, have = d.busy ? d.done : d.cached;
+    var pct = tot && have >= 0 ? Math.round(have / tot * 100) : 0;
+    var noSw = !bvSW() ? (location.protocol === 'file:' ? 'Opened from a file: the voice files are already on this device.' : 'Saving for offline needs the app opened from https://booyo.app (or the installed app).') : '';
+    function paintOne(barId, stId, btnId, home) {
+      var bar = document.getElementById(barId), st = document.getElementById(stId), btn = document.getElementById(btnId);
+      if (bar) { bar.style.width = pct + '%'; if (bar.parentNode) bar.parentNode.setAttribute('aria-valuenow', String(pct)); }
+      if (st) st.textContent = noSw ? noSw
+        : d.err ? 'Download stopped: ' + d.err + '. Check the internet connection and try again.'
+        : d.busy ? 'Downloading… ' + d.done + ' of ' + tot + ' clips'
+        : d.cached < 0 ? 'Checking…'
+        : d.cached >= tot ? (home ? ('All ' + tot + ' clips saved, ready for offline') : ('✅ All ' + tot + ' Booyo voice clips are saved: the natural voice works offline.'))
+        : home ? ('Saved ' + d.cached + ' of ' + tot + ' clips' + (d.failed ? ' ' + d.failed + ' could not be downloaded.' : ''))
+        : (d.cached + ' of ' + tot + ' clips saved (the most-heard lines are always saved; the rest are saved when first heard).' + (d.failed ? ' ' + d.failed + ' could not be downloaded.' : ''));
+      if (btn) {
+        btn.disabled = !bvSW() || d.busy || (d.cached >= tot && tot > 0);
+        btn.textContent = d.busy ? '⏳ Downloading…'
+          : d.cached >= tot && tot > 0 ? (home ? '✅ Ready for offline' : '✅ Downloaded')
+          : home ? "⬇️ Download Booyo's voice for offline"
+          : ('⬇ Download all Booyo voice for offline use (' + fmtBytes((BV.idx && BV.idx.bytes) || 0) + ')');
+      }
+    }
+    paintOne('bvBar', 'bvStat', 'bvDl', false);
+    paintOne('bvHomeBar', 'bvHomeStat', 'bvHomeDl', true);
   }
   function bvStatus() { var c = bvSW(); if (c && bvReady()) c.postMessage({ type: 'bv-status', files: bvAll() }); bvPaint(); }
   function bvDownloadAll() {
@@ -4421,6 +4435,20 @@
     G.repeat = function () { talk(msg, '🐸'); };
     talk(msg, '🐸', function () { later(go, (settings.extraTime === 'longer' ? 10000 : 7000) * K); });
     later(function () { Hand.at(goBtn, { glow: false }); }, 400);
+  }
+
+  /* v3.8.1: same Download-all as Play settings, shown at the top of the Parent corner */
+  function bvHomeCard() {
+    if (!bvReady()) return null;
+    var c = card("🦉 Booyo's voice, offline", 'wide bv-home');
+    c.id = 'bvHomeBox';
+    c.appendChild(h('p', { class: 'hint' }, 'Save every clip now so stories and songs still work on a trip, even with no internet.'));
+    c.appendChild(h('div', { class: 'bv-track', role: 'progressbar', 'aria-label': "Booyo's voice saved for offline use", 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0' },
+      h('div', { class: 'bv-bar', id: 'bvHomeBar' })));
+    c.appendChild(h('p', { class: 'hint', id: 'bvHomeStat', 'aria-live': 'polite' }, ''));
+    c.appendChild(h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'pbtn ghost', id: 'bvHomeDl',
+      onclick: function () { bvDownloadAll(); } }, "⬇️ Download Booyo's voice for offline")));
+    return c;
   }
 
   function a11yCard() {

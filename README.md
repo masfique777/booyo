@@ -1,9 +1,13 @@
-# Booyo (v3.8.0)
+# Booyo (v3.8.1)
 
 Booyo (say "BOO-yoh") is the app, and Booyo the owl is its guide.
 
 A small, offline, ad-free learning app for ages 2–6, built so a child who **can't read yet** can play on their own.
 It's meant for learning at home (vacations, homeschooling, a quiet half hour).
+
+## What's new in v3.8.1: Download all voice from the Parent corner
+- A **"⬇️ Download Booyo's voice for offline"** card sits near the top of the Parent corner (below the header, above the section menu). It shows progress, such as "Saved 70 of 767 clips", and "All 767 clips saved, ready for offline" when done. It uses the same download as Play settings, which still has the original control.
+- Service worker cache `booyo-v3.8.1` (voice cache stays `booyo-voice-3`).
 
 ## What's new in v3.8.0: Warm Momma, a calmer voice
 - Booyo's recorded voice is now **"Warm Momma"**: Kokoro-82M voice `af_heart`, speed 0.93, **natural pitch** (no pitch-up, no treble boost).
